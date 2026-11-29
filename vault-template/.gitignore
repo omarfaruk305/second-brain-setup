@@ -1,0 +1,16 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.obsidian/workspace*.json
+.obsidian/cache
+.trash/
+
+# Never commit secrets into the vault
+.env
+.env.*
+*.key
+*.pem
+*.p12
+
+# Temporary files from atomic writes
+.tmp-*

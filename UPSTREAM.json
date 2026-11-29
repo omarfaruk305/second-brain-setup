@@ -1,0 +1,19 @@
+{
+  "repos": [
+    {
+      "name": "avenox",
+      "url": "https://github.com/avenoxai/avenoxbeyin.git",
+      "path": "../avenoxbeyin",
+      "reviewed": "3d21902bfe69764e389df53460776d3fcbd59e79",
+      "reviewed_on": "2026-11-29",
+      "reviewed_version": "3.18.0"
+    },
+    {
+      "name": "obsidian-kit",
+      "url": "https://github.com/selmakcby/claude-obsidian-kit.git",
+      "path": "../claude-obsidian-kit",
+      "reviewed": "282640137e4761c5a6b0aa75aa509cf39199d6c4",
+      "reviewed_on": "2026-11-29"
+    }
+  ]
+}

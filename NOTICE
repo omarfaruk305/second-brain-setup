@@ -1,0 +1,18 @@
+second-brain-setup
+Copyright (c) 2026 second-brain-setup contributors. MIT License (see LICENSE).
+
+This project includes or adapts work from:
+
+1. claude-obsidian-kit - https://github.com/selmakcby/claude-obsidian-kit
+   Copyright (c) 2026 Selma. MIT License.
+   - runtime/vault_lint.py is adapted from scripts/vault-lint.py.
+   - The brain-scribe and brain-archivist agents, the INGEST/QUERY/LINT protocol
+     and the note-type templates are based on its agents, llm-wiki skill and
+     vault template. All text was rewritten.
+
+2. Avenox - https://github.com/avenoxai/avenoxbeyin
+   Ideas only, no code copied: the memory protocol (stated facts, corrections
+   as rules, privacy defaults), the health-check / audit / update / import
+   skills, session-start context, and the installer ownership model (managed
+   file manifest, marker blocks, create-once user files). All text was written
+   in English from scratch.

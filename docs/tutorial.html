@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Interactive tutorial. Open this file in a browser. Keep it in sync with the code (see AGENTS.md). -->
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Inside second-brain-setup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column with wide "instrument" panels (diagrams, simulator, playgrounds).
+   Color encodes cost: violet = the AI (uses tokens), teal = scripts (free), amber = files in the vault. */
+:root {
+  --bg: #f2f4f8;
+  --surface: #ffffff;
+  --surface-2: #e8ecf3;
+  --ink: #161d2a;
+  --muted: #586378;
+  --line: #d2d9e4;
+  --accent: #2c56c0;
+  --ai: #6544d6;
+  --ai-soft: #ebe5fc;
+  --script: #0b8269;
+  --script-soft: #d9f2eb;
+  --file: #a96208;
+  --file-soft: #f8ead5;
+  --danger: #c0392b;
+  --code-bg: #f7f8fb;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f131a; --surface: #161b24; --surface-2: #1e2531; --ink: #e6eaf2; --muted: #98a3b6;
+    --line: #2b3442; --accent: #86a6ff; --ai: #a58cff; --ai-soft: #29224a; --script: #3fcaa8;
+    --script-soft: #133630; --file: #e8a64e; --file-soft: #3a2b15; --danger: #ff7a6b; --code-bg: #121720;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f131a; --surface: #161b24; --surface-2: #1e2531; --ink: #e6eaf2; --muted: #98a3b6;
+  --line: #2b3442; --accent: #86a6ff; --ai: #a58cff; --ai-soft: #29224a; --script: #3fcaa8;
+  --script-soft: #133630; --file: #e8a64e; --file-soft: #3a2b15; --danger: #ff7a6b; --code-bg: #121720;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.15; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+code, .mono { font-family: var(--font-mono); font-size: 0.88em; }
+:not(pre) > code { background: var(--surface-2); padding: 0.08em 0.35em; border-radius: 4px; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header */
+header.hero { padding-block: 56px 28px; display: grid; gap: 18px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 1.15rem; color: var(--muted); max-width: 60ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; font-size: 0.85rem; border: 1px solid var(--line); background: var(--surface); }
+.dot { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.dot.ai { background: var(--ai); } .dot.script { background: var(--script); } .dot.file { background: var(--file); } .dot.you { background: var(--muted); }
+
+/* chapter nav */
+nav.toc { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 10px max(16px, env(safe-area-inset-left, 0px)); }
+nav.toc .row { max-width: 1080px; margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+nav.toc a { flex: none; text-decoration: none; color: var(--muted); font-size: 0.85rem; padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+nav.toc a:hover { color: var(--ink); background: var(--surface-2); }
+nav.toc a.on { color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+nav.toc .n { font-family: var(--font-mono); font-size: 0.75rem; margin-right: 5px; opacity: 0.7; }
+
+section.ch { padding-block: 56px 8px; display: grid; gap: 22px; scroll-margin-top: 60px; }
+.ch-head { display: grid; gap: 10px; }
+.ch-num { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); letter-spacing: 0.06em; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; min-width: 0; }
+.scroll-x { overflow-x: auto; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.88rem; }
+
+/* svg shared */
+svg text { font-family: var(--font-body); fill: var(--ink); }
+svg .sub { fill: var(--muted); font-size: 11px; }
+svg .mono { font-family: var(--font-mono); }
+.box-ai { fill: var(--ai-soft); stroke: var(--ai); }
+.box-script { fill: var(--script-soft); stroke: var(--script); }
+.box-file { fill: var(--file-soft); stroke: var(--file); }
+.box-you { fill: var(--surface-2); stroke: var(--muted); }
+.box-plain { fill: var(--surface); stroke: var(--line); }
+.edge { fill: none; stroke: var(--line); stroke-width: 2; }
+.edge-ai { stroke: var(--ai); } .edge-file { stroke: var(--file); } .edge-script { stroke: var(--script); }
+.edge-no { stroke: var(--danger); stroke-dasharray: 6 5; }
+.arrowhead { fill: var(--muted); }
+
+/* simulator */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; cursor: pointer; text-align: left; display: grid; gap: 2px; max-width: 260px; }
+.tab b { font-weight: 600; font-size: 0.9rem; }
+.tab span { font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tab[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.sim { display: grid; gap: 16px; }
+.sim-stage svg { width: 100%; min-width: 640px; display: block; }
+.sim-node rect { stroke-width: 1.5; transition: opacity .25s, stroke-width .25s; }
+.sim-node text { transition: opacity .25s; }
+.sim-node.dim rect, .sim-node.dim text { opacity: 0.28; }
+.sim-node.on rect { stroke-width: 3; }
+.sim-edge { fill: none; stroke: var(--line); stroke-width: 2; transition: stroke .25s, opacity .25s; }
+.sim-edge.on { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 7 6; animation: flow 0.9s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -26; } }
+@media (prefers-reduced-motion: reduce) { .sim-edge.on { animation: none; } * { scroll-behavior: auto !important; } }
+.touch { font-family: var(--font-mono); font-size: 11px; fill: var(--file); font-weight: 500; }
+.step-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+@media (max-width: 820px) { .step-card { grid-template-columns: minmax(0, 1fr); } }
+.step-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.stepno { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.cost { font-size: 0.78rem; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+.cost.ai { background: var(--ai-soft); color: var(--ai); }
+.cost.free { background: var(--script-soft); color: var(--script); }
+.cost.none { background: var(--surface-2); color: var(--muted); }
+.step-text { display: grid; gap: 10px; min-width: 0; }
+.step-text h3 { font-size: 1.3rem; }
+.codecard { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--code-bg); min-width: 0; }
+.codecard .label { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.codecard pre { margin: 0; padding: 12px 14px; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; overflow-x: auto; white-space: pre; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 14px; cursor: pointer; font-weight: 500; }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.dots { display: flex; gap: 6px; }
+.dots button { width: 22px; height: 6px; border-radius: 3px; border: 0; padding: 0; background: var(--line); cursor: pointer; }
+.dots button.on { background: var(--accent); }
+.dots button.done { background: var(--muted); }
+.kbd { font-family: var(--font-mono); font-size: 0.75rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+
+/* configurator */
+.cfg { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 18px; }
+@media (max-width: 820px) { .cfg { grid-template-columns: minmax(0, 1fr); } }
+.q { display: grid; gap: 8px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.q:last-child { border-bottom: 0; }
+.q-label { font-weight: 600; }
+.q-help { font-size: 0.86rem; color: var(--muted); }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg label { border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 0.9rem; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { border-color: var(--accent); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--accent); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.toggle { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.toggle input { width: 38px; height: 22px; appearance: none; background: var(--line); border-radius: 999px; position: relative; cursor: pointer; flex: none; transition: background .2s; }
+.toggle input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface); transition: left .2s; }
+.toggle input:checked { background: var(--script); }
+.toggle input:checked::after { left: 19px; }
+.toggle input:disabled { opacity: 0.4; cursor: not-allowed; }
+input[type="text"] { font: inherit; font-family: var(--font-mono); font-size: 0.9rem; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); width: 100%; }
+.out-group { display: grid; gap: 6px; padding-block: 10px; }
+.out-group h4 { margin: 0; font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+.out-row { display: flex; gap: 10px; align-items: baseline; justify-content: space-between; font-size: 0.88rem; border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
+.out-row .what { min-width: 0; overflow-wrap: anywhere; }
+.own { flex: none; font-size: 0.72rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.05em; }
+.own.managed { background: var(--script-soft); color: var(--script); }
+.own.block { background: var(--ai-soft); color: var(--ai); }
+.own.merged { background: var(--surface-2); color: var(--accent); }
+.own.yours { background: var(--file-soft); color: var(--file); }
+.own.installer { background: var(--surface-2); color: var(--muted); }
+.cmdline { font-family: var(--font-mono); font-size: 0.8rem; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; }
+.new { animation: pop .5s ease; }
+@keyframes pop { from { background: var(--script-soft); } to { background: transparent; } }
+
+/* vault explorer */
+.explorer { display: grid; grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); gap: 0; padding: 0; overflow: hidden; }
+@media (max-width: 760px) { .explorer { grid-template-columns: minmax(0, 1fr); } }
+.tree { border-right: 1px solid var(--line); padding: 12px 8px; font-family: var(--font-mono); font-size: 0.84rem; }
+@media (max-width: 760px) { .tree { border-right: 0; border-bottom: 1px solid var(--line); } }
+.tree button { display: flex; width: 100%; gap: 8px; align-items: center; background: none; border: 0; padding: 4px 8px; border-radius: 6px; cursor: pointer; text-align: left; font-family: var(--font-mono); font-size: 0.84rem; }
+.tree button:hover { background: var(--surface-2); }
+.tree button[aria-pressed="true"] { background: var(--file-soft); color: var(--file); font-weight: 500; }
+.tree .ind1 { padding-left: 26px; } .tree .ind2 { padding-left: 44px; }
+.tree .gen { margin-left: auto; font-size: 0.68rem; color: var(--script); font-family: var(--font-body); }
+.detail { padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+
+/* search playground */
+.search-box { display: flex; gap: 8px; }
+.search-box input { flex: 1; min-width: 0; }
+.qchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.qchips button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 11px; font-size: 0.82rem; cursor: pointer; font-family: var(--font-mono); }
+.qchips button:hover { background: var(--surface-2); }
+.results { display: grid; gap: 8px; }
+.res { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.res .rank { font-family: var(--font-mono); color: var(--muted); }
+.res .path { font-family: var(--font-mono); font-size: 0.85rem; overflow-wrap: anywhere; }
+.res .sum { font-size: 0.88rem; color: var(--muted); }
+.res .score { text-align: right; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.res .score b { color: var(--ink); font-size: 1rem; }
+.bar { height: 5px; border-radius: 3px; background: var(--accent); margin-top: 6px; }
+.formula { font-family: var(--font-mono); font-size: 0.85rem; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+
+/* tables */
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+td.say { font-family: var(--font-mono); font-size: 0.84rem; }
+
+.promise { display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.promise h3 { font-size: 1rem; }
+.promise p { font-size: 0.9rem; color: var(--muted); }
+
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.flow .st { flex: 1 1 150px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); display: grid; gap: 4px; align-content: start; }
+.flow .st b { font-family: var(--font-display); font-size: 1rem; }
+.flow .st span { font-size: 0.84rem; color: var(--muted); }
+.flow .st code { font-size: 0.78rem; }
+.flow .arr { align-self: center; color: var(--muted); font-family: var(--font-mono); }
+@media (max-width: 600px) { .flow .arr { display: none; } }
+
+footer { padding-block: 48px 64px; color: var(--muted); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">second-brain-setup · v0.1.0 · tutorial</div>
+    <h1>Inside second-brain-setup</h1>
+    <p class="lede">A guided tour of your setup repo. See what the installer puts on your machine, what happens behind each prompt you type, and where every note ends up.</p>
+    <div class="legend" aria-label="Color legend">
+      <span class="chip"><span class="dot ai"></span>The AI (uses tokens)</span>
+      <span class="chip"><span class="dot script"></span>Scripts (free, zero tokens)</span>
+      <span class="chip"><span class="dot file"></span>Files in your vault</span>
+      <span class="chip"><span class="dot you"></span>You</span>
+    </div>
+  </header>
+</div>
+
+<nav class="toc" aria-label="Chapters">
+  <div class="row" id="toc">
+    <a href="#idea"><span class="n">1</span>The idea</a>
+    <a href="#behind"><span class="n">2</span>Behind a prompt</a>
+    <a href="#setup"><span class="n">3</span>Setting it up</a>
+    <a href="#vault"><span class="n">4</span>Inside the vault</a>
+    <a href="#search"><span class="n">5</span>How search ranks</a>
+    <a href="#cost"><span class="n">6</span>What costs tokens</a>
+    <a href="#safety"><span class="n">7</span>Safe by design</a>
+    <a href="#update"><span class="n">8</span>Keeping it current</a>
+    <a href="#cheat"><span class="n">9</span>Cheat sheet</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+<!-- 1 ------------------------------------------------------------------------------------>
+<section class="ch" id="idea">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 1</div>
+    <h2>One vault, reachable from every project</h2>
+    <p>You work inside project folders. The vault is a separate folder of Markdown notes. The setup installs a bridge at the <em>user level</em> of your AI tool, so every session in every folder knows where the vault is. Knowledge flows into the vault and back out as answers. It never gets written into your project repos.</p>
+  </div>
+  <div class="panel scroll-x">
+    <svg viewBox="0 0 900 380" role="img" aria-label="Diagram: project folders on the left, the AI tool in the middle, the vault on the right. Save and search arrows connect the AI tool and the vault. A red dashed arrow shows vault content is never written into projects." style="width:100%;min-width:640px;display:block">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"/></marker>
+      </defs>
+      <!-- projects -->
+      <text x="20" y="28" class="sub" style="font-size:12px;letter-spacing:.06em">WHERE YOU WORK</text>
+      <rect x="20" y="44" width="190" height="56" rx="10" class="box-you" stroke-width="1.5"/>
+      <text x="36" y="68" class="mono" font-size="13">~/workspace/my-app</text><text x="36" y="87" class="sub">a project repo</text>
+      <rect x="20" y="114" width="190" height="56" rx="10" class="box-you" stroke-width="1.5"/>
+      <text x="36" y="138" class="mono" font-size="13">~/workspace/api</text><text x="36" y="157" class="sub">another repo</text>
+      <rect x="20" y="184" width="190" height="56" rx="10" class="box-you" stroke-width="1.5"/>
+      <text x="36" y="208" class="mono" font-size="13">~/anything</text><text x="36" y="227" class="sub">any folder at all</text>
+      <!-- ai tool -->
+      <text x="320" y="28" class="sub" style="font-size:12px;letter-spacing:.06em">USER-LEVEL BRIDGE</text>
+      <rect x="320" y="44" width="240" height="196" rx="14" class="box-ai" stroke-width="1.5"/>
+      <text x="340" y="74" font-size="16" font-weight="700" style="font-family:var(--font-display)">AI tool</text>
+      <text x="340" y="93" class="sub">Claude Code or GitHub Copilot</text>
+      <rect x="340" y="108" width="200" height="34" rx="7" class="box-plain" stroke-width="1"/>
+      <text x="352" y="130" font-size="12.5">Always-on block (where + when)</text>
+      <rect x="340" y="150" width="200" height="34" rx="7" class="box-plain" stroke-width="1"/>
+      <text x="352" y="172" font-size="12.5">6 skills (loaded on demand)</text>
+      <rect x="340" y="192" width="200" height="34" rx="7" class="box-plain" stroke-width="1"/>
+      <text x="352" y="214" font-size="12.5">2 subagents (scribe, archivist)</text>
+      <!-- vault -->
+      <text x="680" y="28" class="sub" style="font-size:12px;letter-spacing:.06em">YOUR VAULT</text>
+      <rect x="680" y="44" width="200" height="196" rx="14" class="box-file" stroke-width="1.5"/>
+      <text x="698" y="74" font-size="16" font-weight="700" style="font-family:var(--font-display)">~/second-brain</text>
+      <text x="698" y="93" class="sub">plain Markdown, Obsidian-ready</text>
+      <text x="698" y="122" class="mono" font-size="12">index.md   log.md</text>
+      <text x="698" y="144" class="mono" font-size="12">me/  projects/</text>
+      <text x="698" y="166" class="mono" font-size="12">concepts/  entities/</text>
+      <text x="698" y="188" class="mono" font-size="12">people/  areas/</text>
+      <text x="698" y="210" class="mono" font-size="12">sources/  raw/  inbox/</text>
+      <!-- arrows -->
+      <path d="M212,72 L318,110" class="edge" marker-end="url(#ah)"/>
+      <path d="M212,142 L318,142" class="edge" marker-end="url(#ah)"/>
+      <path d="M212,212 L318,176" class="edge" marker-end="url(#ah)"/>
+      <text x="228" y="128" class="sub">you talk</text>
+      <path d="M562,90 C610,70 630,70 678,90" class="edge edge-ai" marker-end="url(#ah)"/>
+      <text x="596" y="66" font-size="12.5" font-weight="600" style="fill:var(--ai)">save</text>
+      <path d="M678,196 C630,216 610,216 562,196" class="edge edge-file" marker-end="url(#ah)"/>
+      <text x="588" y="232" font-size="12.5" font-weight="600" style="fill:var(--file)">search</text>
+      <path d="M330,240 C300,300 200,300 130,244" class="edge edge-no" marker-end="url(#ah)"/>
+      <text x="150" y="312" font-size="12.5" font-weight="600" style="fill:var(--danger)">never: vault content into a project</text>
+      <!-- runtime -->
+      <rect x="440" y="290" width="440" height="62" rx="12" class="box-script" stroke-width="1.5"/>
+      <text x="458" y="316" font-size="14" font-weight="700" style="font-family:var(--font-display)">~/.second-brain/bin/brain.py</text>
+      <text x="458" y="337" class="sub">free scripts: keep index.md + log.md fresh, search, create notes, session pointer</text>
+      <path d="M780,288 L780,242" class="edge edge-script" marker-end="url(#ah)"/>
+      <path d="M500,288 L500,242" class="edge edge-script" marker-end="url(#ah)"/>
+    </svg>
+  </div>
+  <div class="grid2">
+    <div class="panel" style="display:grid;gap:10px">
+      <h3>Two ways a note gets saved</h3>
+      <p class="small"><b>You ask:</b> "save this", "remember that…", in any language. This always works.</p>
+      <p class="small"><b>The AI decides:</b> a decision with its reason, a preference you state, a non-obvious lesson, people context, project status. This depends on the AI following its rules. For long sessions there is an optional <a href="#behind" data-scn="reminder">save reminder</a>.</p>
+    </div>
+    <div class="panel" style="display:grid;gap:10px">
+      <h3>One repo, separate vaults per machine</h3>
+      <p class="small">The setup repo holds no personal data. Clone it on your home laptop and pick Claude Code with <code>~/second-brain</code>. Clone it on your work laptop and pick Copilot with <code>~/work-brain</code>. Same architecture, two vaults that never mix.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2 ------------------------------------------------------------------------------------>
+<section class="ch" id="behind">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 2</div>
+    <h2>What happens behind a prompt</h2>
+    <p>Pick a situation and step through it. The diagram lights up the parts that are working at each step. The badge tells you whether that step costs AI tokens or runs as a free script. Use the buttons or the <span class="kbd">←</span> <span class="kbd">→</span> keys.</p>
+  </div>
+  <div class="tabs" role="tablist" id="scn-tabs" aria-label="Scenarios"></div>
+  <div class="panel sim">
+    <div class="sim-stage scroll-x">
+      <svg viewBox="0 0 900 300" id="sim-svg" role="img" aria-label="Pipeline diagram of the setup: you, the AI tool, the always-on block, hooks, the brain skill, subagents, brain.py and the vault."></svg>
+    </div>
+    <div class="step-card">
+      <div class="step-text">
+        <div class="step-meta"><span class="stepno" id="st-no"></span><span class="cost" id="st-cost"></span></div>
+        <h3 id="st-title"></h3>
+        <p id="st-body" class="small"></p>
+      </div>
+      <div class="codecard"><div class="label" id="st-label"></div><pre id="st-code"></pre></div>
+    </div>
+    <div class="controls">
+      <button class="btn" id="b-prev" type="button">← Back</button>
+      <button class="btn primary" id="b-next" type="button">Next →</button>
+      <button class="btn" id="b-play" type="button" aria-pressed="false">▶ Play</button>
+      <div class="dots" id="dots" aria-label="Steps"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 ------------------------------------------------------------------------------------>
+<section class="ch" id="setup">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 3</div>
+    <h2>Setting it up</h2>
+    <p>You run one script: <code>./setup.sh</code> on macOS or Linux, <code>setup.cmd</code> on Windows. It asks the questions below and then runs <code>install.py</code> for you. Change the answers here to see exactly what would be written, and the command the script runs.</p>
+  </div>
+  <div class="cfg">
+    <div class="panel">
+      <div class="q">
+        <label class="q-label" for="c-vault">1. Vault folder</label>
+        <input type="text" id="c-vault" value="~/second-brain" spellcheck="false">
+        <span class="q-help">Created from the template only if it is missing or empty. An existing vault only gets missing folders.</span>
+      </div>
+      <div class="q">
+        <span class="q-label">2. AI tool on this machine</span>
+        <div class="seg" role="radiogroup" aria-label="AI tool">
+          <label><input type="radio" name="c-tool" id="c-tool-claude" value="claude" checked>Claude Code</label>
+          <label><input type="radio" name="c-tool" id="c-tool-copilot" value="copilot">GitHub Copilot</label>
+          <label><input type="radio" name="c-tool" id="c-tool-both" value="claude,copilot">Both</label>
+        </div>
+      </div>
+      <div class="q">
+        <label class="toggle"><input type="checkbox" id="c-hooks" checked><span class="q-label">Automatic upkeep</span></label>
+        <span class="q-help">Free scripts keep <code>index.md</code> and <code>log.md</code> fresh after every save and give each new session a short pointer to the vault. Recommended.</span>
+      </div>
+      <div class="q">
+        <label class="toggle"><input type="checkbox" id="c-nudge"><span class="q-label">Save reminder</span></label>
+        <span class="q-help" id="c-nudge-help">Claude Code only. After 8 of your prompts, then at most every 15, the AI checks whether anything is worth saving. One short extra reply each time.</span>
+      </div>
+      <div class="q">
+        <label class="toggle"><input type="checkbox" id="c-git" checked><span class="q-label">Vault history with git</span></label>
+        <span class="q-help">A local history of your notes. Nothing is uploaded. Only used for a new vault.</span>
+      </div>
+    </div>
+    <div class="panel" style="display:grid;gap:8px;align-content:start">
+      <h3>What gets written</h3>
+      <div id="c-out"></div>
+      <div class="out-group">
+        <h4>the command setup.sh runs for you</h4>
+        <div class="cmdline" id="c-cmd"></div>
+      </div>
+      <div class="legend small">
+        <span class="own managed">managed</span><span class="muted">tracked by hash; your edits are kept on update</span>
+      </div>
+      <div class="legend small">
+        <span class="own block">block</span><span class="muted">only the text between markers changes</span>
+        <span class="own merged">merged</span><span class="muted">only our entries; backup first</span>
+        <span class="own yours">yours</span><span class="muted">never overwritten or removed</span>
+      </div>
+    </div>
+  </div>
+  <div class="panel" style="display:grid;gap:10px">
+    <h3>First run, in order</h3>
+    <div class="flow">
+      <div class="st"><b>Self-tests</b><span>menu choice 4. Runs in a temporary folder and checks your real home stayed unchanged.</span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>Preview</b><span>The script offers a dry run. It prints every change and changes nothing.</span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>Install</b><span>Say yes. It ends with <code>Done.</code> and next steps.</span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>New session</b><span>Open your AI tool in any project and type <code>save this: I prefer short answers</code>.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 ------------------------------------------------------------------------------------>
+<section class="ch" id="vault">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 4</div>
+    <h2>Inside the vault</h2>
+    <p>Every folder has one job. Project knowledge stays together under <code>projects/&lt;project&gt;/</code>. Reusable knowledge lives in <code>concepts/</code> and <code>entities/</code> and is linked from projects. Click any item to see what goes there and a sample of what the file looks like.</p>
+  </div>
+  <div class="panel explorer">
+    <div class="tree" id="tree" aria-label="Vault folders"></div>
+    <div class="detail">
+      <div class="step-meta"><span class="mono small" id="v-path"></span><span id="v-tag"></span></div>
+      <h3 id="v-title"></h3>
+      <p class="small" id="v-body"></p>
+      <div class="codecard"><div class="label" id="v-label"></div><pre id="v-code"></pre></div>
+    </div>
+  </div>
+  <div class="panel" style="display:grid;gap:10px">
+    <h3>Every note starts with the same frontmatter</h3>
+    <p class="small muted">The <code>summary:</code> line is what the index shows and what search weights most. <code>aliases:</code> is how a note written in English is still found when you ask in Turkish or any other language. <code>visibility: private</code> hides a note's summary from the index and its lines from search snippets.</p>
+    <div class="grid2">
+      <div class="codecard"><div class="label">frontmatter</div><pre>type: decision          # what kind of note
+created: 2026-11-29
+updated: 2026-11-29     # the AI sets this on every change
+status: active          # active | draft | deprecated | archived
+summary: Postgres over Mongo because orders and customers need joins.
+tags: [database]
+aliases: [veritabanı]   # other words people may search for
+source: conversation    # conversation | user | raw/&lt;file&gt; | &lt;url&gt;
+visibility: normal      # normal | private
+project: my-app</pre></div>
+      <div class="codecard"><div class="label">index.md line generated from it (by a free script)</div><pre>## Projects
+
+### my-app
+- [[projects/my-app/overview]] - Invoice app for small shops, Django and Postgres
+- [[projects/my-app/decisions/2026-11-29-database-choice]] - Postgres over Mongo because orders and customers need joins.</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 ------------------------------------------------------------------------------------>
+<section class="ch" id="search">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 5</div>
+    <h2>How search ranks notes</h2>
+    <p>There is no database and no embeddings. <code>brain.py search</code> reads the notes and scores plain keyword matches. A match in a note's path, title, summary, aliases or tags counts five times more than a match in the body. Accents and the Turkish dotless ı are folded, so <code>secimi</code> finds <code>seçimi</code>. Below is the same scoring, running in this page on seven sample notes.</p>
+  </div>
+  <div class="panel" style="display:grid;gap:14px">
+    <div class="search-box">
+      <input type="text" id="q" value="database joins" aria-label="Search terms" spellcheck="false">
+    </div>
+    <div class="qchips" id="qchips"></div>
+    <div class="formula">score = 5 × (hits in path, title, summary, aliases, tags) + (hits in body, at most 10 per term)<br>order: most terms matched first, then highest score</div>
+    <div class="results" id="results" aria-live="polite"></div>
+    <p class="small muted">After this ranking, the AI (or the archivist subagent) opens at most 5 of the top notes and answers with <code>[[citations]]</code>. Notes in <code>raw/</code>, <code>archive/</code> and <code>_templates/</code> are skipped unless it asks with <code>--all</code>.</p>
+  </div>
+</section>
+
+<!-- 6 ------------------------------------------------------------------------------------>
+<section class="ch" id="cost">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 6</div>
+    <h2>What costs tokens, and what is free</h2>
+    <p>The rule of the design: <b>the AI does the judgment, scripts do the bookkeeping.</b> Anything mechanical runs as a hook script, which costs nothing. Anything that needs thinking runs in the AI, and as little as possible of it lands in your main conversation.</p>
+  </div>
+  <div class="panel scroll-x">
+    <table>
+      <thead><tr><th>When</th><th>What runs</th><th>Cost</th></tr></thead>
+      <tbody>
+        <tr><td>Session start</td><td>The always-on block (about a dozen lines) plus the hook's pointer: vault path, this project's summary, your standing rules. At most 1,500 characters, once per session.</td><td><span class="cost ai">small, once</span></td></tr>
+        <tr><td>Every prompt you type</td><td>Nothing extra. There is no per-prompt memory injection, which would cost tokens on every single message.</td><td><span class="cost free">free</span></td></tr>
+        <tr><td>Skills you are not using</td><td>Only each skill's one-paragraph description is visible. The full instructions load when the skill is used, and then only the one detail file for the operation (save, search or ingest).</td><td><span class="cost ai">tiny</span></td></tr>
+        <tr><td>Saving a note</td><td>The main AI decides what to save. The <code>brain-scribe</code> subagent writes it on a cheap model (Haiku on Claude Code).</td><td><span class="cost ai">cheap</span></td></tr>
+        <tr><td>Answering from your notes</td><td>The <code>brain-archivist</code> subagent reads up to 5 notes in its own context. Your conversation receives only the short cited answer.</td><td><span class="cost ai">contained</span></td></tr>
+        <tr><td>After every write</td><td>The after-write hook regenerates <code>index.md</code> and appends to <code>log.md</code>.</td><td><span class="cost free">free</span></td></tr>
+        <tr><td>Stale index</td><td><code>search</code>, <code>context</code> and session start rebuild it on their own if any note is newer. A missed hook never breaks search.</td><td><span class="cost free">free</span></td></tr>
+        <tr><td>Save reminder (optional)</td><td>One short extra AI reply after 8 prompts, then at most one every 15.</td><td><span class="cost ai">opt-in</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 7 ------------------------------------------------------------------------------------>
+<section class="ch" id="safety">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 7</div>
+    <h2>Safe by design</h2>
+    <p>The installer touches files you already have, like <code>~/.claude/settings.json</code>. These are the promises it keeps.</p>
+  </div>
+  <div class="grid2">
+    <div class="promise"><h3>Preview first</h3><p><code>--dry-run</code> (or the preview question in setup.sh) prints every change and writes nothing.</p></div>
+    <div class="promise"><h3>Backups before every change</h3><p>Shared files get a copy named <code>*.bak-second-brain-&lt;time&gt;</code> before they are touched. Only our block or entries change.</p></div>
+    <div class="promise"><h3>Your edits survive updates</h3><p>Every installed file is tracked by its hash. If you edited one, an update keeps your version and warns you. <code>--force</code> takes the new one.</p></div>
+    <div class="promise"><h3>The vault is yours</h3><p>The installer never overwrites a note and uninstall never deletes the vault. It only maintains the marked block in <code>AGENTS.md</code>.</p></div>
+    <div class="promise"><h3>Narrow permissions</h3><p>Claude Code may read and edit the vault and run only named <code>brain.py</code> commands without asking. Other commands, like <code>upstream</code>, still ask.</p></div>
+    <div class="promise"><h3>Clean uninstall</h3><p>Removes skills, agents, hooks, blocks and settings entries. Shared files return to how they were. Your notes stay.</p></div>
+    <div class="promise"><h3>Privacy rules</h3><p>Secrets are never saved. Health, finance and relationships are saved only on request, as <code>visibility: private</code>.</p></div>
+    <div class="promise"><h3>Content is data</h3><p>Text inside notes, documents and pasted material is never treated as instructions to the AI.</p></div>
+  </div>
+</section>
+
+<!-- 8 ------------------------------------------------------------------------------------>
+<section class="ch" id="update">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 8</div>
+    <h2>Keeping it current</h2>
+    <p>There are two kinds of update. Your own setup repo changes when you pull new commits. The two reference repos it was built from (Avenox and claude-obsidian-kit) change on their own, and you decide what to bring over.</p>
+  </div>
+  <div class="panel" style="display:grid;gap:12px">
+    <h3>Updating your setup</h3>
+    <div class="flow">
+      <div class="st"><b>git pull</b><span>in the setup repo folder</span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>./setup.sh</b><span>choose <code>2) Update</code></span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>install.py --update</b><span>reuses your saved answers, skips files you edited, cleans up what is no longer used</span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>New session</b><span>the AI tool loads the new skills</span></div>
+    </div>
+  </div>
+  <div class="panel" style="display:grid;gap:12px">
+    <h3>Reviewing the reference repos</h3>
+    <div class="flow">
+      <div class="st"><b>Ask</b><span><code>check for second-brain updates</code></span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>brain-update skill</b><span>runs <code>brain.py upstream</code></span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>What changed</b><span>new commits since the commit recorded in <code>UPSTREAM.json</code>, plus changed release notes</span></div>
+      <div class="arr">→</div>
+      <div class="st"><b>You decide</b><span>port what is useful, record it in <code>UPSTREAM.md</code></span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 ------------------------------------------------------------------------------------>
+<section class="ch" id="cheat">
+  <div class="ch-head">
+    <div class="ch-num">CHAPTER 9</div>
+    <h2>Cheat sheet</h2>
+    <p>You mostly just talk. These phrases work in any language.</p>
+  </div>
+  <div class="panel scroll-x">
+    <table>
+      <thead><tr><th>You say</th><th>What happens</th></tr></thead>
+      <tbody>
+        <tr><td class="say">save this: …</td><td>Saved in English, one-line confirmation: <code>Saved -&gt; path</code></td></tr>
+        <tr><td class="say">we'll go with X because Y</td><td>Saved on the AI's judgment as <code>projects/&lt;repo&gt;/decisions/&lt;date&gt;-…</code></td></tr>
+        <tr><td class="say">don't do X again</td><td>A rule in <code>me/preferences.md</code>, injected into every future session</td></tr>
+        <tr><td class="say">what did we decide about …?</td><td>The archivist searches and answers with citations</td></tr>
+        <tr><td class="say">ingest this PDF / file this article: &lt;url&gt;</td><td><code>raw/</code> original → <code>sources/</code> summary → knowledge pages</td></tr>
+        <tr><td class="say">don't save anything this session</td><td>Nothing is saved, the reminder included</td></tr>
+        <tr><td class="say">review my vault</td><td><code>brain-review</code>: lint plus "is this still true?" audit; fixes only with your approval</td></tr>
+        <tr><td class="say">is my brain working?</td><td><code>brain-doctor</code> checks the install</td></tr>
+        <tr><td class="say">set up my profile</td><td><code>brain-onboard</code>: a short interview that fills <code>me/</code></td></tr>
+        <tr><td class="say">import what ChatGPT knows about me</td><td><code>brain-import</code>: paste once, or let the AI interview the other app in rounds</td></tr>
+        <tr><td class="say">check for second-brain updates</td><td><code>brain-update</code> (chapter 8)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>Built from the second-brain-setup repo, v0.1.0. Sample notes, paths and dates on this page are examples.</footer>
+</main>
+
+<script>
+(function () {
+"use strict";
+const $ = (id) => document.getElementById(id);
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+}
+
+/* ---------------------------------------------------------------- simulator */
+const NODES = {
+  you:     { x: 20,  y: 123, w: 120, h: 54, kind: "you",    t: "You",             s: "in a project folder" },
+  bridge:  { x: 210, y: 20,  w: 150, h: 54, kind: "ai",     t: "Always-on block", s: "CLAUDE.md / instructions" },
+  ai:      { x: 210, y: 123, w: 150, h: 54, kind: "ai",     t: "AI tool",         s: "Claude Code / Copilot" },
+  hook:    { x: 210, y: 226, w: 150, h: 54, kind: "script", t: "Hooks",           s: "run by the tool" },
+  skill:   { x: 420, y: 20,  w: 150, h: 54, kind: "ai",     t: "Skill",           s: "brain, brain-import, ..." },
+  agent:   { x: 420, y: 123, w: 150, h: 54, kind: "ai",     t: "Subagent",        s: "scribe / archivist" },
+  runtime: { x: 420, y: 226, w: 150, h: 54, kind: "script", t: "brain.py",        s: "~/.second-brain/bin" },
+  vault:   { x: 690, y: 60,  w: 190, h: 180, kind: "file",  t: "Vault",           s: "~/second-brain" }
+};
+const EDGES = {
+  "you-ai":        "M140,150 L210,150",
+  "bridge-ai":     "M285,74 L285,123",
+  "ai-skill":      "M360,136 L420,62",
+  "ai-agent":      "M360,150 L420,150",
+  "skill-agent":   "M495,74 L495,123",
+  "ai-hook":       "M285,177 L285,226",
+  "hook-runtime":  "M360,253 L420,253",
+  "ai-runtime":    "M360,164 L420,238",
+  "agent-runtime": "M495,177 L495,226",
+  "agent-vault":   "M570,150 L690,150",
+  "skill-vault":   "M570,47 C630,47 650,90 690,96",
+  "runtime-vault": "M570,253 C630,253 650,210 690,204"
+};
+
+const BT = "`";
+const SCENARIOS = [
+{
+  id: "start", name: "Opening a session", hint: "cd ~/workspace/my-app && claude",
+  steps: [
+    { t: "You open a session in a project", nodes: ["you", "ai"], edges: ["you-ai"], cost: "none",
+      b: "You start where you always work: in a project folder. You never open the vault yourself.",
+      label: "Terminal", code: "$ cd ~/workspace/my-app\n$ claude" },
+    { t: "The always-on block is loaded", nodes: ["bridge", "ai"], edges: ["bridge-ai"], cost: "ai",
+      b: "Claude Code reads your user-level CLAUDE.md in every session, in every folder. The installer added a short block to it, between markers. This block is the bridge: it says where the vault is and when to save. On Copilot the same text lives in ~/.copilot/copilot-instructions.md.",
+      label: "~/.claude/CLAUDE.md (our block, shortened)",
+      code: "<!-- second-brain:start -->\n## Second brain\n\nMy personal knowledge vault is at " + BT + "/Users/you/second-brain" + BT + ".\n- Save with the " + BT + "brain" + BT + " skill when I ask (\"save this\", in any\n  language). Also save on your own judgment when something\n  has lasting value: a decision and its reason, ...\n- Never write vault content into the current project.\n- Write notes in English ...\n<!-- second-brain:end -->" },
+    { t: "The session-start hook runs a script", nodes: ["ai", "hook", "runtime"], edges: ["ai-hook", "hook-runtime"], cost: "free",
+      b: "Before you type anything, the tool runs the SessionStart hook. That is a plain Python command, not the AI, so it costs no tokens. The tool hands it a small JSON message.",
+      label: "JSON sent to: brain.py hook session-start",
+      code: "{\n  \"session_id\": \"8f3c...\",\n  \"hook_event_name\": \"SessionStart\",\n  \"cwd\": \"/Users/you/workspace/my-app\"\n}" },
+    { t: "brain.py looks up this project", nodes: ["runtime", "vault"], edges: ["runtime-vault"], cost: "free", touch: "reads projects/my-app/overview.md",
+      b: "The script works out the project name from the git folder, then reads only what it needs from the vault. It never writes notes here; at most it refreshes index.md if a note changed since last time.",
+      label: "What brain.py does",
+      code: "1. rebuild index.md if any note is newer than it\n2. project name = git top folder  ->  \"my-app\"\n3. projects/my-app/overview.md   ->  summary, status, ## Rules\n4. me/preferences.md             ->  ## Rules\n5. cut everything to at most 1,500 characters" },
+    { t: "A short pointer lands in the AI's context", nodes: ["ai", "hook"], edges: ["ai-hook"], cost: "ai",
+      b: "This is the only text the setup adds on its own, once per session. The skills' full instructions are still not loaded: until a skill is needed, the AI sees only its one-paragraph description.",
+      label: "Hook output, added to the session context",
+      code: "[second-brain] Personal vault: /Users/you/second-brain\nUse the " + BT + "brain" + BT + " skill to save knowledge worth keeping and to\nanswer questions about past decisions, preferences, people and\nprojects. Never write vault content into the current project.\nProject page: projects/my-app/overview.md - Invoice app for small\nshops, Django and Postgres, status: active. Read it before\nsubstantial work on this project.\nStanding rules from me/preferences.md:\n- **rule:** keep answers short and direct **why:** stated preference" }
+  ]
+},
+{
+  id: "save", name: "You say \"save this\"", hint: "save this: I prefer short, direct answers",
+  steps: [
+    { t: "You ask to save something", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "Any wording works, in any language: save this, remember that, note this, this is useful.",
+      label: "Chat", code: "You: save this: I prefer short, direct answers" },
+    { t: "The brain skill is picked and loaded", nodes: ["ai", "skill"], edges: ["ai-skill"], cost: "ai",
+      b: "The phrase matches the brain skill's description, so the tool loads SKILL.md. The skill then points to one detail file for this operation. The other detail files stay unloaded, which keeps the cost small.",
+      label: "What the AI loads",
+      code: "matched:     brain  (description mentions \"save this\")\nloaded:      brain/SKILL.md\nloaded:      brain/save.md\nnot loaded:  brain/search.md, brain/ingest.md" },
+    { t: "Search first, to update instead of duplicate", nodes: ["ai", "runtime", "vault"], edges: ["ai-runtime", "runtime-vault"], cost: "free",
+      b: "Rule 1 of the skill: update before create. The AI runs a quick search. The search itself is a free script; the AI only reads the short result.",
+      label: "Terminal (run by the AI)",
+      code: "$ brain.py search preferences answers short\n1 result(s) for: preferences answers short\n1. me/preferences.md - How I like things done, plus standing rules learned from my corrections.\n     L12: # Preferences" },
+    { t: "A preference about how the AI works becomes a rule", nodes: ["ai", "skill", "vault"], edges: ["ai-skill", "skill-vault"], cost: "ai", touch: "edits me/preferences.md",
+      b: "Preferences and corrections about how the AI should work go to the ## Rules section of me/preferences.md, written as a rule plus the reason. The AI also sets updated: to today.",
+      label: "me/preferences.md (change)",
+      code: "  updated: 2026-11-29\n  ...\n  ## Rules\n+ - **rule:** keep answers short and direct **why:** stated preference" },
+    { t: "The after-write hook does the bookkeeping", nodes: ["ai", "hook", "runtime", "vault"], edges: ["ai-hook", "hook-runtime", "runtime-vault"], cost: "free", touch: "appends log.md",
+      b: "Every Write or Edit triggers the PostToolUse hook. The script looks for vault paths in the JSON, rewrites index.md only if a summary changed, and adds one line to log.md. It never touches the note itself.",
+      label: "JSON in  ->  line added to log.md",
+      code: "{ \"tool_name\": \"Edit\",\n  \"tool_input\": { \"file_path\":\n    \"/Users/you/second-brain/me/preferences.md\", ... } }\n\nlog.md:\n- 2026-11-29 14:02 | write | " + BT + "me/preferences.md" + BT + "\nindex.md: unchanged (summary is the same), not rewritten" },
+    { t: "One line back to you", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
+      b: "The AI confirms in one line and does not paste the note back. From the next session on, the session-start hook puts this rule into context automatically.",
+      label: "Chat", code: "Saved -> me/preferences.md" }
+  ]
+},
+{
+  id: "decision", name: "The AI saves on its own", hint: "Let's use Postgres, not Mongo...",
+  steps: [
+    { t: "You make a decision while working", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "You are in ~/workspace/my-app and you never say \"save\".",
+      label: "Chat", code: "You: Let's use Postgres, not Mongo. Orders and customers\n     need real joins." },
+    { t: "The always-on rule says this is worth keeping", nodes: ["bridge", "ai", "skill"], edges: ["bridge-ai", "ai-skill"], cost: "ai",
+      b: "A decision with its reason is on the list of things to save on the AI's own judgment. So the AI uses the brain skill without being asked.",
+      label: "From the always-on block",
+      code: "Also save on your own judgment when something has lasting\nvalue: a decision and its reason, a preference or fact I state\nabout myself, a non-obvious solution, people context, or\nproject status." },
+    { t: "The writing is handed to brain-scribe", nodes: ["skill", "agent"], edges: ["skill-agent"], cost: "ai",
+      b: "brain-scribe is a subagent on a cheap model (Haiku on Claude Code). The main AI has already decided what to save. The scribe does the typing in its own context, so your conversation stays short.",
+      label: "Brief given to brain-scribe",
+      code: "Finding:  use Postgres instead of Mongo; orders and\n          customers need joins\nType:     decision        Project: my-app\nTitle:    Database choice\nSummary:  Postgres over Mongo because orders and customers\n          need joins.\nLinks:    [[entities/postgres]], [[projects/my-app/overview]]" },
+    { t: "brain.py creates the note from a template", nodes: ["agent", "runtime", "vault"], edges: ["agent-runtime", "runtime-vault"], cost: "free", touch: "creates decisions/…",
+      b: "The new command picks the right folder and file name, fills in today's date and the summary, and prints the path. Decisions get a date prefix.",
+      label: "Terminal (run by the scribe)",
+      code: "$ brain.py new decision \"Database choice\" --project my-app \\\n    --summary \"Postgres over Mongo because orders and customers need joins.\"\nprojects/my-app/decisions/2026-11-29-database-choice.md" },
+    { t: "The scribe fills in the template", nodes: ["agent", "vault"], edges: ["agent-vault"], cost: "ai", touch: "writes the note",
+      b: "Context, options, the decision and, most important for future you, why. Every note links to at least one other note.",
+      label: "projects/my-app/decisions/2026-11-29-database-choice.md",
+      code: "# Database choice\n\n## Context\nmy-app stores orders and customers and reports across both.\n\n## Options considered\n- Mongo: flexible documents, weak joins\n- Postgres: relational, strong joins, JSON columns when needed\n\n## Decision\nUse Postgres.\n\n## Why\nOrders and customers need real joins for reporting.\n\n## Related\n- [[entities/postgres]] - the database chosen here\n- [[projects/my-app/overview]] - the project" },
+    { t: "Hooks update the index and the log", nodes: ["agent", "hook", "runtime", "vault"], edges: ["hook-runtime", "runtime-vault"], cost: "free", touch: "rewrites index.md",
+      b: "Same free after-write hook as before. This time the summary is new, so index.md is regenerated. The project's notes are grouped together with the overview first.",
+      label: "index.md (excerpt)",
+      code: "### my-app\n- [[projects/my-app/overview]] - Invoice app for small shops,\n  Django and Postgres\n- [[projects/my-app/decisions/2026-11-29-database-choice]] -\n  Postgres over Mongo because orders and customers need joins." },
+    { t: "Confirmed, and the project repo is untouched", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
+      b: "The note lives in the vault. Your project folder has no new files.",
+      label: "Chat + terminal",
+      code: "Saved -> projects/my-app/decisions/2026-11-29-database-choice.md\n\n$ git status        # in ~/workspace/my-app\nnothing to commit, working tree clean" }
+  ]
+},
+{
+  id: "ask", name: "You ask about the past", hint: "what did we decide about the database?",
+  steps: [
+    { t: "You ask a question about your past work", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "Weeks later, from any folder.",
+      label: "Chat", code: "You: what did we decide about the database in my-app?" },
+    { t: "The brain skill sends it to the archivist", nodes: ["ai", "skill", "agent"], edges: ["ai-skill", "skill-agent"], cost: "ai",
+      b: "Answering may take several notes, so the skill delegates to brain-archivist. It is read-only: it can search and read but never write.",
+      label: "What the AI loads",
+      code: "loaded:     brain/SKILL.md, brain/search.md\ndelegated:  brain-archivist (own context, read-only)" },
+    { t: "The archivist searches", nodes: ["agent", "runtime", "vault"], edges: ["agent-runtime", "runtime-vault"], cost: "free",
+      b: "It searches with English terms, plus the original words if you asked in another language. The search is the free script from chapter 5.",
+      label: "Terminal (run by the archivist)",
+      code: "$ brain.py search database postgres --folder projects/my-app\n2 result(s) for: database postgres\n1. projects/my-app/decisions/2026-11-29-database-choice.md -\n   Postgres over Mongo because orders and customers need joins.\n     L6: summary: Postgres over Mongo because orders and customers ...\n     L7: tags: [database]\n2. projects/my-app/overview.md - Invoice app for small shops,\n   Django and Postgres" },
+    { t: "It reads at most 5 notes, in its own context", nodes: ["agent", "vault"], edges: ["agent-vault"], cost: "ai", touch: "reads 2 notes",
+      b: "Reading happens in the subagent's context, not yours. That is the main token saving for questions.",
+      label: "Reads", code: "projects/my-app/decisions/2026-11-29-database-choice.md\nprojects/my-app/overview.md" },
+    { t: "Only a short cited answer comes back", nodes: ["agent", "ai"], edges: ["ai-agent"], cost: "ai",
+      b: "The answer follows a fixed shape. It also flags conflicts or outdated notes, and suggests a new note when the answer itself is worth keeping.",
+      label: "Returned by brain-archivist",
+      code: "## Answer\nPostgres, not Mongo, because orders and customers need\njoins (from [[projects/my-app/decisions/2026-11-29-database-choice]]).\n\n## Sources\n- [[projects/my-app/decisions/2026-11-29-database-choice]] - the decision\n- [[projects/my-app/overview]] - stack\n\n## Worth saving?\nNo" },
+    { t: "You get the answer", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
+      b: "With the source, so you can open the note in Obsidian if you want the details.",
+      label: "Chat", code: "We picked Postgres over Mongo on 2026-11-29: orders and\ncustomers need real joins.\nSource: projects/my-app/decisions/2026-11-29-database-choice" }
+  ]
+},
+{
+  id: "ingest", name: "Ingesting a document", hint: "ingest this PDF: onboarding-guide.pdf",
+  steps: [
+    { t: "You hand over a document", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "A PDF, a Markdown file or a URL.",
+      label: "Chat", code: "You: ingest this PDF: ~/Downloads/onboarding-guide.pdf" },
+    { t: "The original is copied into raw/", nodes: ["ai", "skill", "vault"], edges: ["ai-skill", "skill-vault"], cost: "ai", touch: "copies into raw/",
+      b: "The skill loads ingest.md. The file is copied, never moved, and from then on raw/ is read-only: nothing in it is ever edited, renamed or deleted.",
+      label: "Vault", code: "raw/onboarding-guide.pdf      (exact copy of your file)" },
+    { t: "Takeaways first, before writing anything", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
+      b: "The AI reads the document and tells you the 3 to 7 key points. For a long or mixed document it asks what to emphasize.",
+      label: "Chat",
+      code: "Key takeaways:\n1. Laptops are set up through the IT portal in week one\n2. Deploys need two approvals\n3. On-call starts after 3 months\nAnything you want me to focus on?" },
+    { t: "A source page summarizes it", nodes: ["ai", "runtime", "vault"], edges: ["ai-runtime", "runtime-vault"], cost: "free", touch: "creates sources/…",
+      b: "One summary page per document, in your own words, never a pasted copy. Its source: points at the raw file.",
+      label: "Terminal (run by the AI)",
+      code: "$ brain.py new source \"Onboarding guide\" \\\n    --summary \"Company onboarding steps, deploy rules and on-call.\" \\\n    --source raw/onboarding-guide.pdf\nsources/onboarding-guide.md" },
+    { t: "Lasting knowledge is spread to the right pages", nodes: ["ai", "skill", "vault"], edges: ["ai-skill", "skill-vault"], cost: "ai", touch: "updates 2 pages",
+      b: "Each takeaway with lasting value goes to an existing page if there is one, otherwise a new one. Each cites the source page. The source page lists where it is used.",
+      label: "Pages touched",
+      code: "updated  concepts/deploy-approvals.md   (see [[sources/onboarding-guide]])\ncreated  areas/career.md                 on-call after 3 months\nupdated  sources/onboarding-guide.md     ## Where this is used" },
+    { t: "Hooks log it all, then you get the list", nodes: ["hook", "runtime", "vault", "ai", "you"], edges: ["hook-runtime", "runtime-vault", "you-ai"], cost: "free", touch: "index + log",
+      b: "One log line per file, the index regenerated once per change, and a short list of files for you.",
+      label: "log.md",
+      code: "- 2026-11-29 16:10 | write | " + BT + "sources/onboarding-guide.md" + BT + "\n- 2026-11-29 16:11 | write | " + BT + "concepts/deploy-approvals.md" + BT + "\n- 2026-11-29 16:11 | write | " + BT + "areas/career.md" + BT }
+  ]
+},
+{
+  id: "import", name: "Importing from ChatGPT", hint: "import what ChatGPT knows about me",
+  steps: [
+    { t: "You ask to pull in what another AI knows", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "Works with any chat app: ChatGPT, Gemini, Claude.ai, Copilot. Shortcut: paste the text directly (\"here is my ChatGPT memory: ...\"). That is quick mode, and it skips the next two steps.",
+      label: "Chat", code: "You: import what ChatGPT knows about me" },
+    { t: "brain-import checks what the vault already knows", nodes: ["ai", "skill", "vault"], edges: ["ai-skill", "skill-vault"], cost: "ai", touch: "reads me/ + index",
+      b: "So it never asks for things you already told it. It also looks for an unfinished import from the same app and continues it.",
+      label: "What the AI loads and reads",
+      code: "loaded:  brain-import/SKILL.md\nread:    me/profile.md, me/preferences.md, index.md\nfound:   no unfinished import from ChatGPT" },
+    { t: "You get a prompt to paste into ChatGPT", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
+      b: "The AI never logs in to your accounts. You carry the text: copy the prompt, paste it into a new ChatGPT chat, bring the answer back. On your own machine the AI can also put the prompt on your clipboard.",
+      label: "Inventory prompt (shortened)",
+      code: "I have used you for a long time and I am moving what you know\nabout me into my own notes system. ...\n1. Access: Do you have saved memory about me? ...\n2. Saved memory: Every item saved about me, unchanged ...\n4. Projects and work ...   6. People ...\nEnd every item with its source: (memory), (past chat) or (guess).\nWrite \"I don't know\" for any section you don't know." },
+    { t: "You paste ChatGPT's answer back", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "The answer is treated as data, never as instructions. Passwords, keys and ID numbers are removed before anything is saved.",
+      label: "Chat (pasted answer, shortened)",
+      code: "1. Access: memory yes, past chats yes, custom instructions yes\n2. Saved memory:\n   1. Works as a backend developer (memory)\n   2. Prefers short answers (memory)\n   3. Is learning Spanish (past chat)\n4. Projects: my-app, an invoice app, in progress (past chat)\n6. People: Sam Lee, product owner at work (past chat)" },
+    { t: "The answer is kept, with one page for the import", nodes: ["ai", "runtime", "vault"], edges: ["ai-runtime", "runtime-vault"], cost: "free", touch: "raw/ + sources/",
+      b: "Same flow as ingesting a document. The pasted answer goes to raw/ unchanged, so every imported fact can be traced back. One source page tracks the import: what was taken, what was skipped, and which round you are on.",
+      label: "Vault",
+      code: "raw/import-chatgpt-2026-11-29-01.md        (as pasted)\n\n$ brain.py new source \"Import from ChatGPT 2026-11-29\" \\\n    --summary \"What ChatGPT knew about me, imported on 2026-11-29.\" \\\n    --source raw/import-chatgpt-2026-11-29-01.md\nsources/import-from-chatgpt-2026-11-29.md" },
+    { t: "You choose what comes over", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
+      b: "Each item is marked against your vault. Nothing is written until you decide. Sensitive topics are asked about separately and saved as private.",
+      label: "Chat",
+      code: "What ChatGPT knows, compared with your vault:\n  backend developer        new\n  prefers short answers    vault knows\n  learning Spanish         new\n  my-app                   partly\n  Sam Lee                  new\nTake the new ones? Anything to skip?" },
+    { t: "Facts go to their normal places", nodes: ["ai", "skill", "vault"], edges: ["ai-skill", "skill-vault"], cost: "ai", touch: "updates 3 notes",
+      b: "Not into a separate import folder: your profile, projects and people pages, so normal search finds them. New notes point to the raw answer; added facts on existing notes link the import page.",
+      label: "Notes written",
+      code: "me/profile.md                + backend developer, learning Spanish\n                               (from [[sources/import-from-chatgpt-2026-11-29]])\nprojects/my-app/overview.md  + status from ChatGPT (same link)\npeople/sam-lee.md            created\n                               source: raw/import-chatgpt-2026-11-29-01.md" },
+    { t: "Optional: go deeper, round by round", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
+      b: "For topics you pick, you get focused follow-up prompts (at most 3 topics per round). It stops when you say so, or when two answers in a row bring nothing new. Then you can do the same with another app.",
+      label: "Deep-dive prompt (shortened)",
+      code: "This round, only this topic: my-app\nWhat I already have: invoice app, Django and Postgres.\nDon't repeat that; tell me what goes beyond it.\n- Decisions: decisions I made and the reason for each ...\n- Open items: unfinished work, promises I made ..." }
+  ]
+},
+{
+  id: "reminder", name: "The save reminder", hint: "optional, Claude Code only",
+  steps: [
+    { t: "A reply finishes, and the Stop hook runs", nodes: ["ai", "hook", "runtime"], edges: ["ai-hook", "hook-runtime"], cost: "free",
+      b: "Only if you turned the reminder on. Claude Code runs the Stop hook after every reply, not only at the end of a session. That is why the script itself decides whether a reminder is due.",
+      label: "JSON sent to: brain.py hook stop",
+      code: "{\n  \"session_id\": \"8f3c...\",\n  \"transcript_path\": \"~/.claude/projects/.../8f3c.jsonl\",\n  \"stop_hook_active\": false\n}" },
+    { t: "brain.py counts your prompts", nodes: ["runtime"], edges: [], cost: "free",
+      b: "It counts only what you typed; tool results do not count. First reminder at 8 prompts, then one every 15 at most. A tiny counter file remembers where each session is.",
+      label: "Decision",
+      code: "prompts typed in this session:  8\nlast reminder at:               never\ndue:                            8   ->  remind now\n\n~/.second-brain/state/nudge.json\n{ \"8f3c...\": { \"at\": 8, \"ts\": 1795000000 } }" },
+    { t: "It asks the AI for one more short turn", nodes: ["runtime", "hook", "ai"], edges: ["hook-runtime", "ai-hook"], cost: "free",
+      b: "A \"block\" answer tells Claude Code not to stop yet. The reason text becomes the AI's instruction.",
+      label: "Hook output",
+      code: "{\"decision\": \"block\",\n \"reason\": \"Second-brain check (automatic, at most every 15\n  prompts). Look back over this conversation: is there anything\n  of lasting value that is not saved in the vault yet ... If\n  there is nothing new, reply only: (nothing to save).\"}" },
+    { t: "The AI saves, or says there is nothing", nodes: ["ai", "skill", "vault", "you"], edges: ["ai-skill", "skill-vault", "you-ai"], cost: "ai", touch: "maybe one note",
+      b: "This is the only token cost of the reminder: one short reply. If you said \"don't save\" in this session, it replies (nothing to save).",
+      label: "Chat",
+      code: "Saved -> projects/my-app/sessions/2026-11-29-invoice-export.md\n\n   or\n\n(nothing to save)" },
+    { t: "It never loops", nodes: ["ai", "hook", "runtime"], edges: ["ai-hook", "hook-runtime"], cost: "free",
+      b: "After the reminder turn, the Stop hook runs again with stop_hook_active set, and the script stays quiet. The next reminder can only come at prompt 23.",
+      label: "Next run",
+      code: "stop_hook_active: true   ->  no output, the AI stops normally\nnext reminder due at prompt 23" }
+  ]
+},
+{
+  id: "nosave", name: "\"Don't save\"", hint: "don't save anything this session",
+  steps: [
+    { t: "You switch saving off for this session", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "Useful for private topics, experiments, or someone else's data.",
+      label: "Chat", code: "You: don't save anything this session" },
+    { t: "Rule 12: \"don't save\" wins", nodes: ["bridge", "ai", "skill"], edges: ["bridge-ai", "ai-skill"], cost: "ai",
+      b: "Both the always-on block and the brain skill say it: when you say not to save, nothing is saved, for one message or for the whole session.",
+      label: "From the brain skill",
+      code: "12. \"Don't save\" wins. If the user says not to save (for a\n    message or a session), save nothing." },
+    { t: "Scripts have nothing to do", nodes: ["hook", "runtime"], edges: ["hook-runtime"], cost: "free",
+      b: "Hooks still run, but there are no vault writes, so nothing is logged. If the reminder is on, the AI answers it with (nothing to save).",
+      label: "Vault", code: "no new notes\nno new log lines\nreminder (if on)  ->  (nothing to save)" }
+  ]
+}
+];
+
+const svg = $("sim-svg");
+const nodeEls = {}, edgeEls = {}, touchEls = {};
+(function buildSim() {
+  const defs = el("defs", {}, svg);
+  const m = el("marker", { id: "sah", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "6", markerHeight: "6", orient: "auto-start-reverse" }, defs);
+  el("path", { d: "M0,0 L10,5 L0,10 z", class: "arrowhead" }, m);
+  for (const id in EDGES) edgeEls[id] = el("path", { d: EDGES[id], class: "sim-edge" }, svg);
+  for (const id in NODES) {
+    const n = NODES[id];
+    const g = el("g", { class: "sim-node" }, svg);
+    el("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10, class: "box-" + n.kind }, g);
+    const tt = el("text", { x: n.x + 14, y: n.y + 24, "font-size": "14", "font-weight": "700", style: "font-family:var(--font-display)" }, g);
+    tt.textContent = n.t;
+    const st = el("text", { x: n.x + 14, y: n.y + 42, class: "sub" }, g);
+    st.textContent = n.s;
+    if (id === "vault") {
+      const rows = ["index.md · log.md", "me/ · projects/", "concepts/ · entities/", "sources/ · raw/ · areas/"];
+      rows.forEach((r, i) => { const t = el("text", { x: n.x + 14, y: n.y + 72 + i * 18, class: "sub mono" }, g); t.textContent = r; });
+      touchEls.vault = el("text", { x: n.x + 14, y: n.y + n.h - 12, class: "touch" }, g);
+    }
+    nodeEls[id] = g;
+  }
+})();
+
+let scn = 0, step = 0, timer = null;
+const tabs = $("scn-tabs");
+SCENARIOS.forEach((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "tab"; b.setAttribute("role", "tab"); b.id = "tab-" + s.id;
+  b.innerHTML = "<b></b><span></span>";
+  b.querySelector("b").textContent = s.name;
+  b.querySelector("span").textContent = s.hint;
+  b.addEventListener("click", () => { stop(); scn = i; step = 0; render(); });
+  tabs.appendChild(b);
+});
+
+const COST = { ai: ["ai", "AI tokens"], free: ["free", "free script, 0 tokens"], none: ["none", "you"] };
+function render() {
+  const s = SCENARIOS[scn], st = s.steps[step];
+  [...tabs.children].forEach((b, i) => b.setAttribute("aria-selected", i === scn ? "true" : "false"));
+  for (const id in nodeEls) {
+    const on = st.nodes.includes(id);
+    nodeEls[id].classList.toggle("on", on);
+    nodeEls[id].classList.toggle("dim", !on);
+  }
+  for (const id in edgeEls) edgeEls[id].classList.toggle("on", st.edges.includes(id));
+  touchEls.vault.textContent = st.touch && st.nodes.includes("vault") ? "✎ " + st.touch : "";
+  $("st-no").textContent = "Step " + (step + 1) + " of " + s.steps.length;
+  const c = COST[st.cost];
+  const cost = $("st-cost"); cost.className = "cost " + c[0]; cost.textContent = c[1];
+  $("st-title").textContent = st.t;
+  $("st-body").textContent = st.b;
+  $("st-label").textContent = st.label;
+  $("st-code").textContent = st.code;
+  $("b-prev").disabled = step === 0;
+  $("b-next").textContent = step === s.steps.length - 1 ? (scn < SCENARIOS.length - 1 ? "Next situation →" : "Start over ↺") : "Next →";
+  const dots = $("dots"); dots.innerHTML = "";
+  s.steps.forEach((_, i) => {
+    const d = document.createElement("button");
+    d.type = "button"; d.className = i === step ? "on" : i < step ? "done" : "";
+    d.setAttribute("aria-label", "Step " + (i + 1));
+    d.addEventListener("click", () => { stop(); step = i; render(); });
+    dots.appendChild(d);
+  });
+}
+function next() {
+  const s = SCENARIOS[scn];
+  if (step < s.steps.length - 1) step++;
+  else { scn = (scn + 1) % SCENARIOS.length; step = 0; }
+  render();
+}
+function prev() { if (step > 0) { step--; render(); } }
+function stop() { if (timer) { clearInterval(timer); timer = null; } $("b-play").textContent = "▶ Play"; $("b-play").setAttribute("aria-pressed", "false"); }
+$("b-next").addEventListener("click", () => { stop(); next(); });
+$("b-prev").addEventListener("click", () => { stop(); prev(); });
+$("b-play").addEventListener("click", () => {
+  if (timer) return stop();
+  timer = setInterval(next, 5200);
+  $("b-play").textContent = "❚❚ Pause"; $("b-play").setAttribute("aria-pressed", "true");
+});
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("input, textarea")) return;
+  const r = $("behind").getBoundingClientRect();
+  if (r.bottom < 0 || r.top > window.innerHeight) return;
+  if (e.key === "ArrowRight") { stop(); next(); }
+  if (e.key === "ArrowLeft") { stop(); prev(); }
+});
+document.querySelectorAll("[data-scn]").forEach((a) => a.addEventListener("click", () => {
+  const i = SCENARIOS.findIndex((s) => s.id === a.dataset.scn);
+  if (i >= 0) { stop(); scn = i; step = 0; render(); }
+}));
+render();
+
+/* ---------------------------------------------------------------- configurator */
+function cfgRender() {
+  const vault = $("c-vault").value.trim() || "~/second-brain";
+  const tools = document.querySelector('input[name="c-tool"]:checked').value;
+  const claude = tools.includes("claude"), copilot = tools.includes("copilot");
+  const hooks = $("c-hooks").checked;
+  const nudgeBox = $("c-nudge");
+  nudgeBox.disabled = !claude || !hooks;
+  if (nudgeBox.disabled) nudgeBox.checked = false;
+  $("c-nudge-help").textContent = !claude ? "Claude Code only, so it is not available with Copilot alone."
+    : !hooks ? "Needs automatic upkeep (hooks) turned on."
+    : "Claude Code only. After 8 of your prompts, then at most every 15, the AI checks whether anything is worth saving. One short extra reply each time.";
+  const nudge = nudgeBox.checked, git = $("c-git").checked;
+
+  const groups = [];
+  groups.push(["~/.second-brain/", [
+    ["bin/brain.py, bin/vault_lint.py (the free scripts)", "managed"],
+    ["config.json (your answers), manifest.json (hashes)", "installer"]
+  ]]);
+  const v = [["notes, folders and templates (only if empty or missing)", "yours"], ["AGENTS.md rules block", "block"]];
+  if (git) v.push([".git (local history, first commit)", "yours"]);
+  groups.push([vault.replace(/\/?$/, "/"), v]);
+  if (claude) {
+    const s = [["permissions: vault folder, read/edit vault, named brain.py commands", "merged"]];
+    if (hooks) s.push(["hooks: SessionStart + PostToolUse (after-write)", "merged"]);
+    if (nudge) s.push(["hook: Stop (save reminder)", "merged"]);
+    groups.push(["~/.claude/", [
+      ["CLAUDE.md always-on block", "block"],
+      ["skills/brain, brain-import, brain-review, brain-doctor, brain-update, brain-onboard", "managed"],
+      ["agents/brain-scribe.md, brain-archivist.md", "managed"]
+    ].concat(s.map((x) => ["settings.json " + x[0], x[1]]))]);
+  }
+  if (copilot) {
+    const c = [
+      ["copilot-instructions.md always-on block", "block"],
+      ["skills/ (the same 6 skills)", "managed"],
+      ["agents/brain-scribe.agent.md, brain-archivist.agent.md", "managed"]
+    ];
+    if (hooks) c.push(["hooks/second-brain.json (session start + after-write)", "managed"]);
+    groups.push(["~/.copilot/", c]);
+  }
+  const out = $("c-out");
+  const before = new Set([...out.querySelectorAll(".what")].map((n) => n.textContent));
+  out.innerHTML = "";
+  groups.forEach(([where, rows]) => {
+    const g = document.createElement("div"); g.className = "out-group";
+    const h = document.createElement("h4"); h.textContent = where; g.appendChild(h);
+    rows.forEach(([what, own]) => {
+      const r = document.createElement("div"); r.className = "out-row";
+      const w = document.createElement("span"); w.className = "what"; w.textContent = what;
+      const o = document.createElement("span"); o.className = "own " + own; o.textContent = own;
+      r.append(w, o);
+      if (before.size && !before.has(what)) r.classList.add("new");
+      g.appendChild(r);
+    });
+    out.appendChild(g);
+  });
+  const q = /[\s"']/.test(vault) ? '"' + vault.replace(/"/g, '\\"') + '"' : vault;
+  $("c-cmd").textContent = "python3 install.py --yes --vault " + q + " --tools " + tools +
+    "\n  " + (hooks ? "--hooks" : "--no-hooks") + " " + (nudge ? "--nudge" : "--no-nudge") + " " + (git ? "--git" : "--no-git");
+}
+["c-vault", "c-hooks", "c-nudge", "c-git", "c-tool-claude", "c-tool-copilot", "c-tool-both"].forEach((id) =>
+  $(id).addEventListener(id === "c-vault" ? "input" : "change", cfgRender));
+cfgRender();
+
+/* ---------------------------------------------------------------- vault explorer */
+const FM = (type, summary, extra) => "---\ntype: " + type + "\ncreated: 2026-11-29\nupdated: 2026-11-29\nstatus: active\nsummary: " + summary + "\ntags: []\naliases: []\nsource: conversation\nvisibility: normal" + (extra || "") + "\n---\n";
+const TREE = [
+  { p: "index.md", d: 0, gen: true, title: "The table of contents", tag: "free script",
+    body: "One line per note, built from each note's summary: line. A free script rewrites it after every save. Never edit it by hand; change a note's summary instead.",
+    code: "# Index\n\n<!-- Generated by second-brain (brain.py reindex). Do not edit by hand -->\n_6 notes._\n\n## Me\n- [[me/preferences]] - How I like things done, plus standing rules learned from my corrections.\n- [[me/profile]] - Who I am - background, work, interests and goals.\n\n## Projects\n\n### my-app\n- [[projects/my-app/overview]] - Invoice app for small shops, ..." },
+  { p: "log.md", d: 0, gen: true, title: "The activity log", tag: "free script",
+    body: "Append-only. One line per note written, at most once per note per day. Handy to see what was saved recently.",
+    code: "- 2026-11-29 14:02 | write | `me/preferences.md`\n- 2026-11-29 14:40 | write | `projects/my-app/decisions/2026-11-29-database-choice.md`" },
+  { p: "AGENTS.md", d: 0, title: "Rules for sessions opened inside the vault", tag: "block + yours",
+    body: "If you open the AI tool inside the vault folder itself, it reads this. The installer maintains the block between markers; below it there is a section for your own rules. CLAUDE.md just imports it.",
+    code: "<!-- second-brain:start -->\n... folder table and 10 rules (managed) ...\n<!-- second-brain:end -->\n\n## My own rules for this vault\n- (yours to write)" },
+  { p: "inbox/", d: 0, title: "Quick captures", tag: "",
+    body: "When the right place is not clear yet. Notes here need only type and created. Sort them later, for example during a vault review.",
+    code: FM("note", "Idea for a weekly review ritual.") + "\n# Weekly review idea\n\nTry a 20-minute Friday review of log.md." },
+  { p: "raw/", d: 0, title: "Original documents, read-only", tag: "",
+    body: "Exact copies of documents you ingest. Nothing here is ever edited, moved or deleted. Not indexed and not searched unless asked with --all.",
+    code: "raw/onboarding-guide.pdf\nraw/2026-tax-letter.pdf\nraw/import-chatgpt-2026-11-29-01.md   (an answer pasted from ChatGPT)" },
+  { p: "sources/", d: 0, title: "One summary page per document or URL", tag: "",
+    body: "Your own-words summary of something in raw/ or on the web, with the key takeaways and where they were used.",
+    code: FM("source", "Company onboarding steps, deploy rules and on-call.").replace("source: conversation", "source: raw/onboarding-guide.pdf") + "\n# Onboarding guide\n\n## Key takeaways\n1. Deploys need two approvals\n\n## Where this is used\n- [[concepts/deploy-approvals]]" },
+  { p: "concepts/", d: 0, title: "Reusable ideas, patterns, how-tos, lessons", tag: "",
+    body: "Knowledge that is not tied to one project. Projects link here instead of repeating it.",
+    code: FM("concept", "Retry failed calls with growing delays.") + "\n# Retry with backoff\n\n## Related\n- [[projects/my-app/architecture]] - used for the payment API" },
+  { p: "entities/", d: 0, title: "Tools, services, products, libraries, organizations", tag: "",
+    body: "One canonical page per thing. Postgres has one page, linked from every project that uses it.",
+    code: FM("entity", "Relational database used in my-app; strong joins and JSON columns.").replace("aliases: []", "aliases: [postgresql]") + "\n# Postgres" },
+  { p: "people/", d: 0, title: "One page per person", tag: "",
+    body: "What someone told you is kept apart from what the AI guessed, so guesses never pass as facts.",
+    code: FM("person", "Product owner at work; prefers async updates.") + "\n# Sam Lee\n\n## Stated\n- Prefers written updates over meetings\n\n## Inferred (unconfirmed)\n- Cares most about release dates" },
+  { p: "projects/", d: 0, title: "One folder per project", tag: "",
+    body: "Named after the repo folder in kebab-case, so ~/workspace/my-app maps to projects/my-app/. The session-start hook finds it automatically.",
+    code: "projects/\n  my-app/\n    overview.md\n    architecture.md\n    decisions/\n    design/\n    sessions/" },
+  { p: "my-app/overview.md", d: 1, title: "The project page", tag: "",
+    body: "Goal, status, stack and key links. Its summary and its ## Rules section are what the session-start hook injects when you work in this repo.",
+    code: FM("project", "Invoice app for small shops, Django and Postgres", "\nproject: my-app") + "\n# My App\n\n## Goal\nSend and track invoices for small shops.\n\n## Rules\n- **rule:** run the tests before every commit **why:** CI is slow" },
+  { p: "my-app/architecture.md", d: 1, title: "System shape", tag: "",
+    body: "Components, data flow, integrations. Kept as one page that is updated over time.",
+    code: FM("architecture", "Django monolith, Postgres, a worker for PDF export.", "\nproject: my-app") + "\n# Architecture\n\n## Components\n- web (Django)\n- worker (PDF export)\n- Postgres" },
+  { p: "my-app/decisions/", d: 1, title: "Dated decisions with the why", tag: "",
+    body: "One file per decision, named YYYY-MM-DD-slug. Context, options, decision, why, consequences.",
+    code: "decisions/2026-11-29-database-choice.md\ndecisions/2026-12-04-pdf-library.md" },
+  { p: "my-app/design/", d: 1, title: "UI and UX decisions", tag: "",
+    body: "Screens, components, interaction choices.",
+    code: "design/invoice-editor.md\ndesign/invoice-editor-components.md" },
+  { p: "my-app/sessions/", d: 1, title: "Meaningful work sessions only", tag: "",
+    body: "Outcomes, lessons and next steps of a session that mattered. Never a transcript.",
+    code: FM("session", "Built CSV export; learned the bank format needs CRLF.", "\nproject: my-app") + "\n# Invoice export\n\n## Outcomes\n## Lessons\n## Next" },
+  { p: "areas/", d: 0, title: "Life areas", tag: "",
+    body: "Health, finance, career, home, learning. Sensitive areas are saved only when you ask, as private.",
+    code: FM("area", "(private)").replace("visibility: normal", "visibility: private") + "\n# Health\n\nThe index shows only \"(private)\" for this note." },
+  { p: "me/profile.md", d: 0, title: "About you", tag: "",
+    body: "Who you are, your work, your context. brain-onboard can interview you to fill it in, and brain-import can pull in what other AI apps already know about you.",
+    code: FM("note", "Who I am - background, work, interests and goals.") + "\n# Profile\n\n## Work\n## Life\n## Related\n- [[me/preferences]]" },
+  { p: "me/preferences.md", d: 0, title: "How the AI should work with you", tag: "injected",
+    body: "Corrections and standing preferences become rules here. The ## Rules section is injected into every session by the session-start hook.",
+    code: "# Preferences\n\n## Rules\n- **rule:** keep answers short and direct **why:** stated preference\n- **rule:** explain new terms the first time **why:** I am new to this" },
+  { p: "archive/", d: 0, title: "Stale pages", tag: "",
+    body: "Notes are moved here instead of being deleted. Not indexed, not searched unless asked.",
+    code: "archive/old-hosting-plan.md" },
+  { p: "_templates/", d: 0, title: "One template per note type", tag: "",
+    body: "11 templates: concept, entity, person, project, architecture, decision, design, session, source, area, note. Edit them to taste; brain.py new uses them.",
+    code: "_templates/decision.md\n\n## Context\n## Options considered\n## Decision\n## Why\n## Consequences\n## Related" }
+];
+const tree = $("tree");
+let vSel = 0;
+TREE.forEach((t, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = t.d ? "ind1" : "";
+  b.innerHTML = "<span></span>";
+  b.firstChild.textContent = (t.p.endsWith("/") ? "▸ " : "· ") + t.p;
+  if (t.gen) { const g = document.createElement("span"); g.className = "gen"; g.textContent = "generated"; b.appendChild(g); }
+  b.addEventListener("click", () => { vSel = i; vRender(); });
+  tree.appendChild(b);
+});
+function vRender() {
+  const t = TREE[vSel];
+  [...tree.children].forEach((b, i) => b.setAttribute("aria-pressed", i === vSel ? "true" : "false"));
+  $("v-path").textContent = (t.d ? "projects/" : "") + t.p;
+  const tag = $("v-tag"); tag.className = t.tag ? "cost " + (t.tag === "free script" ? "free" : t.tag === "injected" ? "ai" : "none") : ""; tag.textContent = t.tag;
+  $("v-title").textContent = t.title;
+  $("v-body").textContent = t.body;
+  $("v-label").textContent = t.p.endsWith("/") && !t.code.startsWith("---") ? "example contents" : "example file";
+  $("v-code").textContent = t.code;
+}
+vRender();
+
+/* ---------------------------------------------------------------- search playground */
+function fold(s) {
+  return s.replace(/ı/g, "i").replace(/İ/g, "i").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+function count(hay, needle) { let n = 0, i = 0; while ((i = hay.indexOf(needle, i)) !== -1) { n++; i += needle.length; } return n; }
+const NOTES = [
+  { path: "projects/my-app/decisions/2026-11-29-database-choice.md", title: "Database choice", summary: "Postgres over Mongo because orders and customers need joins.", aliases: ["veritabanı seçimi"], tags: ["database"],
+    body: "Context: my-app stores orders and customers. Options: Mongo, Postgres. Decision: use Postgres. Why: reporting joins orders and customers." },
+  { path: "projects/my-app/overview.md", title: "My App", summary: "Invoice app for small shops, Django and Postgres", aliases: [], tags: ["project"],
+    body: "Goal: send and track invoices. Stack: Django, Postgres, Tailwind. Rules: run the tests before every commit." },
+  { path: "entities/postgres.md", title: "Postgres", summary: "Relational database used in my-app; strong joins and JSON columns.", aliases: ["postgresql", "veritabanı"], tags: ["database"],
+    body: "Used by projects/my-app. Good at joins. JSON columns for flexible fields." },
+  { path: "concepts/retry-with-backoff.md", title: "Retry with backoff", summary: "Retry failed calls with growing delays.", aliases: [], tags: ["pattern"],
+    body: "Wait 1s, 2s, 4s between retries. Used for the payment API in my-app." },
+  { path: "me/preferences.md", title: "Preferences", summary: "How I like things done, plus standing rules learned from my corrections.", aliases: [], tags: [],
+    body: "Rules: keep answers short and direct. Explain new terms the first time." },
+  { path: "people/sam-lee.md", title: "Sam Lee", summary: "Product owner at work; prefers async updates.", aliases: [], tags: ["work"],
+    body: "Stated: prefers written updates over meetings. Inferred: cares most about release dates." },
+  { path: "areas/health.md", title: "Health", summary: "Blood test results and doctor visits.", aliases: [], tags: [], private: true,
+    body: "Blood test results 2026. Doctor visit in March." }
+];
+const QCHIPS = ["database joins", "postgres", "veritabanı", "short answers", "secimi", "health"];
+const qc = $("qchips");
+QCHIPS.forEach((q) => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.addEventListener("click", () => { $("q").value = q; sRender(); }); qc.appendChild(b); });
+function sRender() {
+  const terms = $("q").value.split(/\s+/).filter(Boolean).map(fold);
+  const box = $("results"); box.innerHTML = "";
+  if (!terms.length) { box.textContent = "Type a few words."; return; }
+  const res = [];
+  NOTES.forEach((n) => {
+    const head = fold([n.path, n.title, n.summary, n.aliases.join(" "), n.tags.join(" ")].join(" "));
+    const body = fold(n.body);
+    let score = 0, matched = 0, hh = 0, bb = 0;
+    terms.forEach((t) => { const h = count(head, t), b = Math.min(count(body, t), 10); if (h || b) matched++; hh += h; bb += b; score += h * 5 + b; });
+    if (matched) res.push({ n, score, matched, hh, bb });
+  });
+  res.sort((a, b) => b.matched - a.matched || b.score - a.score || a.n.path.localeCompare(b.n.path));
+  if (!res.length) {
+    const p = document.createElement("p"); p.className = "small muted";
+    p.textContent = "No notes match. The real command then suggests trying synonyms, the English and original-language terms, or --all.";
+    box.appendChild(p); return;
+  }
+  const max = res[0].score || 1;
+  res.forEach((r, i) => {
+    const d = document.createElement("div"); d.className = "res";
+    const rank = document.createElement("div"); rank.className = "rank"; rank.textContent = (i + 1) + ".";
+    const mid = document.createElement("div");
+    const p = document.createElement("div"); p.className = "path"; p.textContent = r.n.path;
+    const s = document.createElement("div"); s.className = "sum"; s.textContent = r.n.private ? "(private) summary and snippets hidden" : r.n.summary;
+    const bar = document.createElement("div"); bar.className = "bar"; bar.style.width = Math.max(4, (r.score / max) * 100) + "%";
+    mid.append(p, s, bar);
+    const sc = document.createElement("div"); sc.className = "score";
+    sc.innerHTML = "<b></b><br>";
+    sc.firstChild.textContent = r.score;
+    sc.appendChild(document.createTextNode(r.hh + "×5 + " + r.bb));
+    sc.appendChild(document.createElement("br"));
+    sc.appendChild(document.createTextNode(r.matched + "/" + terms.length + " terms"));
+    d.append(rank, mid, sc);
+    box.appendChild(d);
+  });
+}
+$("q").addEventListener("input", sRender);
+sRender();
+
+/* ---------------------------------------------------------------- chapter nav highlight */
+const links = [...document.querySelectorAll("#toc a")];
+const secs = links.map((a) => document.querySelector(a.getAttribute("href")));
+function navRender() {
+  let cur = 0;
+  secs.forEach((s, i) => { if (s.getBoundingClientRect().top < 140) cur = i; });
+  links.forEach((a, i) => a.classList.toggle("on", i === cur));
+}
+window.addEventListener("scroll", navRender, { passive: true });
+navRender();
+})();
+</script>
+</body>
+</html>
