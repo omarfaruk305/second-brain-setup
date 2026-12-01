@@ -286,12 +286,26 @@ class Installer:
 
     # -- shared install steps
 
-    def install_skills(self, core_dir: Path, dest: Path, ctx: dict) -> None:
+    def install_skills(self, core_dir: Path, dest: Path, ctx: dict, tool: str = "") -> None:
+        """Install every core skill. A SKILL.md with `adapters: [a, b]` in its frontmatter
+        is installed only for those tools (the line itself is removed from the output)."""
         for skill_dir in sorted(p for p in (core_dir / "skills").iterdir() if p.is_dir()):
+            skill_md = skill_dir / "SKILL.md"
+            if skill_md.is_file():
+                meta, _ = split_frontmatter(skill_md.read_text(encoding="utf-8"))
+                only = meta.get("adapters")
+                if isinstance(only, str):
+                    only = [only]
+                if only and tool not in only:
+                    self.log("skip", f"skill {skill_dir.name}: {', '.join(only)} only")
+                    continue
             for src in sorted(skill_dir.rglob("*")):
                 if src.is_file():
                     target = dest / skill_dir.name / src.relative_to(skill_dir)
-                    self.write_managed(target, render(src.read_text(encoding="utf-8"), ctx))
+                    text = render(src.read_text(encoding="utf-8"), ctx)
+                    if src == skill_md:
+                        text = re.sub(r"(?m)^adapters:.*\n", "", text, count=1)
+                    self.write_managed(target, text)
 
     def manifest(self, version: str) -> dict:
         return {

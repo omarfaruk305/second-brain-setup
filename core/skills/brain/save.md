@@ -6,8 +6,9 @@
 - The user explicitly asks: "save this", "remember", "note that", "this is useful", in any language.
 - A **decision**, together with its reason ("we chose X because Y").
 - A **preference or fact the user states** about themselves, their work or their life. What the user says directly is not an inference; record it as stated.
-- A **correction** of how you work ("don't do X", "always Y"). It becomes a rule (see step 4).
+- A **correction** of how you work ("don't do X", "always Y"). It becomes a rule (see step 5).
 - A **non-obvious solution or learning** that would take real effort to rediscover.
+- A **workflow that worked**: a multi-step task that succeeded (setting something up, a release, a report, a fix that took several tries). It becomes a how-to (see step 4).
 - **People context**: who someone is, their role, and what was agreed with them.
 - **Project status** that matters next time: milestone reached, blocker found, direction changed.
 
@@ -45,13 +46,36 @@ The command prints the new path. Open the file and fill in the template sections
 | `architecture` | A project's system shape. |
 | `design` | UI/UX decisions. |
 | `session` | A meaningful work session: outcomes, lessons, next steps. Never a transcript. Use sparingly. |
-| `concept` | A reusable idea, pattern, how-to or lesson. |
+| `concept` | A reusable idea, pattern or lesson. Also a how-to (step 4): title `How to <task>`, tag `how-to`. |
 | `entity` | A tool, service, library or organization. |
 | `person` | A person. Record stated facts under `## Stated` and your guesses under `## Inferred (unconfirmed)`. |
 | `area` | A life area such as `areas/health` or `areas/finance`. Sensitive areas are private by default. |
 | `note` | A quick capture to `inbox/` when the right place is unclear. |
 
-## 4. Corrections become rules
+## 4. Workflows that worked become how-tos
+
+A "did it once, now it knows" memory. When a multi-step task has **succeeded** (the user confirmed it, or tests and checks passed), save the procedure so the next time takes one sentence.
+
+- **Search first:** `{{BRAIN}} search how to <task terms>`. If a how-to exists, update it: fix the steps that changed, add new pitfalls, and bump `updated:`.
+- **Otherwise create:** `{{BRAIN}} new concept "How to <task>" --summary "<when to use it, in one sentence>"`. Add the `how-to` tag. If it belongs to one project, link it from that project's `overview.md`.
+- **Body:** replace the concept template's `## Content` and `## Key points` with these sections:
+
+  ```
+  ## When to use
+  The trigger: what the user says or what situation calls for this.
+  ## Steps
+  1. Numbered, concrete steps: commands, paths, settings, in order.
+  ## Pitfalls
+  - What went wrong this time and how it was fixed.
+  ## Last used
+  - YYYY-MM-DD: one line on what was done (newest first; keep about 5).
+  ```
+
+- **Steps, not code.** Short commands are fine. Never paste scripts or source code, which live in the repo, and never include secrets, tokens or personal IDs. Use placeholders instead.
+- **Only proven steps.** Don't save a procedure that failed or is still being explored. Save the lesson instead, if there is one.
+- **Reuse:** before starting a task that looks like one done before, search for `how to <task>` and follow the how-to. Afterwards, update its `## Last used` and anything that changed.
+
+## 5. Corrections become rules
 
 When the user corrects how you work, add one bullet to `## Rules` in `me/preferences.md` immediately:
 
@@ -62,7 +86,7 @@ When the user corrects how you work, add one bullet to `## Rules` in `me/prefere
 - If the rule applies to only one project, put it in that project's `overview.md` under `## Rules`, and add a one-line pointer in `me/preferences.md`.
 - Never leave two contradicting rules side by side. Replace the old one and mention the change in your confirmation.
 
-## 5. Write well
+## 6. Write well
 
 - **English**, concise, standalone: it must make sense without this conversation.
 - `## Context` says *why* the note exists, and decisions always include *why*.
@@ -73,7 +97,7 @@ When the user corrects how you work, add one bullet to `## Rules` in `me/prefere
   - `raw/<file>` or a URL for a document
 - Keep one idea per page. Split a page when it grows past about 300 lines.
 
-## 6. Contradictions
+## 7. Contradictions
 
 If the new information contradicts a note, keep both and add:
 
@@ -85,6 +109,6 @@ If the new information contradicts a note, keep both and add:
 
 Then ask the user which is right. Once they decide, update the note and record the resolution with its date.
 
-## 7. Confirm
+## 8. Confirm
 
 Reply with one line per file touched, e.g. `Saved -> concepts/retry-with-backoff.md`. Do not paste the note.

@@ -74,7 +74,7 @@ def install(inst: Installer, core_dir: Path, ctx: dict, hooks_on: bool) -> None:
     print(f"\n{LABEL}")
     inst.upsert_block_in(t["instructions"],
                          render((core_dir / "instructions.md").read_text(encoding="utf-8"), ctx))
-    inst.install_skills(core_dir, t["skills"], ctx)
+    inst.install_skills(core_dir, t["skills"], ctx, NAME)
     for src in sorted((core_dir / "agents").glob("*.md")):
         meta, body = split_frontmatter(src.read_text(encoding="utf-8"))
         inst.write_managed(t["agents"] / (src.stem + ".agent.md"),

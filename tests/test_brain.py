@@ -267,6 +267,99 @@ class BrainTest(unittest.TestCase):
         r = lint(self.vault)
         self.assertIn("concepts/lonely.md", r["orphans"])
 
+    # --- todo
+
+    def test_todo_lists_open_items_grouped(self):
+        (self.vault / "projects" / "my-app").mkdir(parents=True, exist_ok=True)
+        (self.vault / "projects" / "my-app" / "overview.md").write_text(
+            "---\ntype: project\nstatus: active\nsummary: x\n---\n# My app\n"
+            "- [ ] ship v2\n- [x] done thing\n  * [ ] nested item\n1. [ ] numbered\n"
+            "```\n- [ ] in a code fence\n```\n<!--\n- [ ] in a comment\n-->\n", encoding="utf-8")
+        (self.vault / "inbox" / "idea.md").write_text("# Idea\n- [ ] look at this\n", encoding="utf-8")
+        (self.vault / "concepts" / "old.md").write_text(
+            "---\nstatus: deprecated\n---\n- [ ] stale\n", encoding="utf-8")
+        (self.vault / "raw" / "dump.md").write_text("- [ ] raw is ignored\n", encoding="utf-8")
+        (self.vault / "areas" / "health.md").write_text(
+            "---\nvisibility: private\n---\n- [ ] see doctor\n", encoding="utf-8")
+        res = brain.open_items(self.vault)
+        got = [(it["group"], it["text"]) for it in res["items"]]
+        self.assertEqual(got, [("inbox", "look at this"), ("projects/my-app", "ship v2"),
+                               ("projects/my-app", "nested item"), ("projects/my-app", "numbered")])
+        self.assertEqual(res["private_hidden"], 1)
+        self.assertEqual(res["items"][1]["line"], 7)
+        res = brain.open_items(self.vault, include_private=True)
+        self.assertIn(("areas/health", "see doctor"), [(it["group"], it["text"]) for it in res["items"]])
+        only = brain.open_items(self.vault, folder="projects/my-app")
+        self.assertEqual(len(only["items"]), 3)
+        text = brain.format_todo(res)
+        self.assertEqual(text.splitlines()[0], "5 open item(s) in 3 note(s)")
+        self.assertIn("  [ ] ship v2   (projects/my-app/overview.md:7)", text)
+
+    def test_todo_empty_vault(self):
+        self.assertEqual(brain.format_todo(brain.open_items(self.vault)), "No open items.")
+
+    # --- youtube transcript helpers (no network; yt-dlp is never called)
+
+    def test_youtube_id_accepts_only_youtube_hosts(self):
+        ok = ["https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10s", "https://youtu.be/dQw4w9WgXcQ?si=x",
+              "youtu.be/dQw4w9WgXcQ", "https://m.youtube.com/shorts/dQw4w9WgXcQ",
+              "https://www.youtube.com/live/dQw4w9WgXcQ", "https://music.youtube.com/watch?v=dQw4w9WgXcQ"]
+        for url in ok:
+            self.assertEqual(brain.youtube_id(url), "dQw4w9WgXcQ", url)
+        bad = ["https://notyoutube.com/watch?v=dQw4w9WgXcQ", "https://evil.com/youtu.be/dQw4w9WgXcQ",
+               "file:///etc/passwd", "https://www.youtube.com/watch?v=short", "--exec=rm",
+               "https://www.youtube.com/playlist?list=PL123"]
+        for url in bad:
+            self.assertIsNone(brain.youtube_id(url), url)
+
+    def test_caption_track_prefers_spoken_language(self):
+        auto = {"en": [1], "nl": [1], "tr-orig": [1], "tr": [1]}
+        self.assertEqual(brain.pick_caption_track({"automatic_captions": auto}), ("tr-orig", "auto"))
+        info = {"language": "tr", "subtitles": {"en": [1], "tr": [1]}, "automatic_captions": auto}
+        self.assertEqual(brain.pick_caption_track(info), ("tr", "manual"))
+        info = {"language": "nl", "subtitles": {"en": [1]}, "automatic_captions": {"nl": [1], "en": [1]}}
+        self.assertEqual(brain.pick_caption_track(info), ("nl", "auto"))
+        self.assertEqual(brain.pick_caption_track({"subtitles": {"live_chat": [1]}}), None)
+
+    def test_caption_track_ignores_auto_dub_language(self):
+        # Auto-dubbed video: metadata says "en" (the dub) and en-orig transcribes the dub.
+        info = {"language": "en", "subtitles": {"tr": [1]},
+                "automatic_captions": {"en-orig": [1], "tr-orig": [1], "en": [1]},
+                "formats": [{"acodec": "opus", "language": "en-US", "format_note": "American English - dubbed-auto (default)"},
+                            {"acodec": "opus", "language": "tr", "format_note": "Turkish original (default), medium"},
+                            {"acodec": "none", "language": "en", "format_note": "1080p"}]}
+        self.assertEqual(brain.spoken_language(info), "tr")
+        self.assertEqual(brain.pick_caption_track(info), ("tr", "manual"))
+        del info["subtitles"]
+        self.assertEqual(brain.pick_caption_track(info), ("tr-orig", "auto"))
+
+    def test_json3_to_timestamped_paragraphs(self):
+        data = {"events": [
+            {"tStartMs": 0, "dDurationMs": 9000},
+            {"tStartMs": 500, "segs": [{"utf8": "Hello"}, {"utf8": " world"}]},
+            {"tStartMs": 900, "aAppend": 1, "segs": [{"utf8": "\n"}]},
+            {"tStartMs": 1000, "segs": [{"utf8": "Hello world"}]},
+            {"tStartMs": 30000, "segs": [{"utf8": "line\ntwo"}]},
+            {"tStartMs": 3725000, "segs": [{"utf8": "late"}]},
+        ]}
+        segs = brain.json3_segments(data)
+        self.assertEqual(segs, [(500, "Hello world"), (30000, "line two"), (3725000, "late")])
+        self.assertEqual(brain.transcript_paragraphs(segs, 60),
+                         ["[0:00] Hello world line two", "[1:02:05] late"])
+
+    def test_transcript_without_ytdlp_fails_cleanly(self):
+        orig = brain.find_ytdlp
+        brain.find_ytdlp = lambda: None
+        try:
+            with self.assertRaises(brain.TranscriptError) as cm:
+                brain.fetch_transcript("https://youtu.be/dQw4w9WgXcQ")
+            self.assertEqual(cm.exception.code, 3)
+            with self.assertRaises(brain.TranscriptError) as cm:
+                brain.fetch_transcript("https://example.com/video")
+            self.assertEqual(cm.exception.code, 2)
+        finally:
+            brain.find_ytdlp = orig
+
 
 if __name__ == "__main__":
     unittest.main()

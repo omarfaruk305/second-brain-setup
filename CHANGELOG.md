@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **YouTube to vault** (Claude Code only): new `brain-youtube` skill. Share a link to get a summary, timestamped takeaways and personal action points; on OK the transcript goes to `raw/youtube-<id>.md` and a source page is created.
+- **Runtime:** `brain.py transcript <url> [--out FILE|DIR]` reads YouTube captions through `yt-dlp`, preferring the spoken language over translated or dubbed tracks. `yt-dlp` is optional and only needed for this command; the runtime stays standard-library only.
+- **How-tos from workflows that worked:** the save rules and the always-on block now treat a successful multi-step task as knowledge. It is saved as `concepts/how-to-<task>.md` (When to use, Steps, Pitfalls, Last used) and searched before the same kind of task is repeated. The save reminder mentions it too.
+- **Open items:** `brain.py todo [--folder X] [--private] [--json]` lists every unchecked `- [ ]` item, grouped by project and area. It skips code fences, comments, raw/, archive/, and deprecated notes, and hides private notes unless asked. The `brain` skill uses it for "what should I do today?". Claude Code allows it without a prompt (read-only).
+- **Installer:** a skill can be limited to some tools with `adapters: [claude]` in its `SKILL.md` frontmatter.
+
 ## 0.1.0 - 2026-11-29
 
 First version.

@@ -20,6 +20,10 @@ A setup repo that connects your AI coding tools (**Claude Code** and/or **GitHub
    ├─ brain skill ── SAVE ── brain-scribe (cheap model) ──► vault note
    │              ── SEARCH ─ brain-archivist (own context) ──► short cited answer
    │              ── INGEST ── raw/ → sources/ → concepts/ entities/ projects/
+   │              ── HOW-TO ── a workflow that worked ──► concepts/how-to-<task> (searched before the next run)
+   │              ── TODO ──── brain.py todo (0 tokens) ──► open - [ ] items by project/area ──► AI ranks them
+   │
+   ├─ brain-youtube (Claude Code only) ── brain.py transcript (yt-dlp) ──► summary + action points ──► INGEST on OK
    │
    └─ after-write hook (0 tokens) ──► regenerates index.md, appends log.md
 ```
@@ -115,16 +119,16 @@ Then **start a new session** of your AI tool (in any folder) and try:
 | Where | What | Ownership |
 |---|---|---|
 | `~/.claude/CLAUDE.md` | always-on instructions, between markers | block managed, rest yours |
-| `~/.claude/skills/brain*/` | 6 skills | managed |
+| `~/.claude/skills/brain*/` | 7 skills (incl. `brain-youtube`) | managed |
 | `~/.claude/agents/brain-*.md` | 2 agents | managed |
-| `~/.claude/settings.json` | 2 hooks (3 with the save reminder); `additionalDirectories` + `Read/Edit` allow rules for the vault; `Bash` allow rules for the `brain.py` subcommands `search`, `new`, `after-write`, `context`, `reindex`, `lint`, `doctor` (`upstream` and `--vault` overrides still ask) | our entries only, JSON-merged, backup first |
+| `~/.claude/settings.json` | 2 hooks (3 with the save reminder); `additionalDirectories` + `Read/Edit` allow rules for the vault; `Bash` allow rules for the `brain.py` subcommands `search`, `new`, `after-write`, `context`, `reindex`, `lint`, `doctor`, `todo` (`upstream` and `--vault` overrides still ask) | our entries only, JSON-merged, backup first |
 
 **GitHub Copilot:**
 
 | Where | What | Ownership |
 |---|---|---|
 | `~/.copilot/copilot-instructions.md` | always-on instructions, between markers | block managed, rest yours |
-| `~/.copilot/skills/brain*/` | the same 6 skills | managed |
+| `~/.copilot/skills/brain*/` | the same skills except `brain-youtube` (Claude Code only, via `adapters: [claude]` in its frontmatter) | managed |
 | `~/.copilot/agents/brain-*.agent.md` | the same 2 agents | managed |
 | `~/.copilot/hooks/second-brain.json` | 2 hooks | managed |
 
@@ -150,6 +154,8 @@ You mostly just talk. Examples:
 | "set up my profile" | `brain-onboard`: a short interview that fills `me/` |
 | "import what ChatGPT knows about me" / "here is my ChatGPT memory: ..." | `brain-import`: paste once, or let the AI interview the other app in rounds |
 | "check for second-brain updates" | `brain-update` |
+| "what should I do today?" / "what's open?" | `brain` TODO: `brain.py todo` lists every open `- [ ]` item, then the AI ranks them |
+| "summarize this YouTube video: <link>" | `brain-youtube` (Claude Code only, needs `brew install yt-dlp`): transcript, summary, action points, then the vault on OK |
 
 ## Save reminder (optional)
 
@@ -267,7 +273,7 @@ install.py            installer / updater / uninstaller (stdlib only)
 adapters/             common.py (ownership + rendering), claude.py, copilot.py
 core/instructions.md  always-on bridge text
 core/vault-rules.md   rules block for the vault's AGENTS.md
-core/skills/          brain (SKILL + save/search/ingest), brain-import, brain-review, brain-doctor, brain-update, brain-onboard
+core/skills/          brain (SKILL + save/search/ingest), brain-import, brain-review, brain-doctor, brain-update, brain-onboard, brain-youtube (Claude Code only)
 core/agents/          brain-scribe, brain-archivist (neutral format, rendered per tool)
 runtime/              brain.py, vault_lint.py
 vault-template/       the starting vault

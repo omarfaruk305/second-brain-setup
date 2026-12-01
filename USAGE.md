@@ -11,6 +11,9 @@ A short guide for every day. For installing, see [README.md](README.md). For a v
 | **Rules from corrections** | always on | Say "don't do X again" or "always Y". It becomes a rule in `me/preferences.md` and is given to every future session. |
 | **Ask your notes** | always on | Ask "what did we decide about...", "what do I know about...". You get a short answer with the note it came from. |
 | **Ingest documents** | always on | Say "ingest this PDF: <path>" or "file this article: <url>". The original goes to `raw/`, a summary to `sources/`, and the lessons to the right pages. |
+| **YouTube to vault** | on request | Claude Code only; needs `brew install yt-dlp`. Paste a link: "summarize this video: <link>". You get a summary, timestamped takeaways and action points tied to your projects. Say "save it" to file it (transcript in `raw/`, summary in `sources/`). Videos without captions are not supported yet. |
+| **How-tos from what worked** | always on | After a multi-step task succeeds, the AI saves the steps as `concepts/how-to-<task>.md` (steps, pitfalls, last used). Next time, it searches for that note first, so "do the release again" is enough. Say "save this as a how-to" to force it. |
+| **Open items** | always on | Ask "what should I do today?" or "what's open in my-app?". The AI runs `brain.py todo` (every `- [ ]` in the vault, by project and area) and ranks them. Also: `python3 ~/.second-brain/bin/brain.py todo`. |
 | **Project pages** | always on | Each repo gets `projects/<repo>/` in the vault (overview, architecture, decisions, design, sessions). Your project folders are never written to. |
 | **Private notes** | always on | Health, finance and relationships are saved only when you ask, as `visibility: private`: hidden from the index and from search snippets. |
 | **Pause saving** | always on | Say "don't save anything this session". |

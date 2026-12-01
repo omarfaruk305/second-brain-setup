@@ -505,6 +505,8 @@ project: my-app</pre></div>
         <tr><td>Answering from your notes</td><td>The <code>brain-archivist</code> subagent reads up to 5 notes in its own context. Your conversation receives only the short cited answer.</td><td><span class="cost ai">contained</span></td></tr>
         <tr><td>After every write</td><td>The after-write hook regenerates <code>index.md</code> and appends to <code>log.md</code>.</td><td><span class="cost free">free</span></td></tr>
         <tr><td>Stale index</td><td><code>search</code>, <code>context</code> and session start rebuild it on their own if any note is newer. A missed hook never breaks search.</td><td><span class="cost free">free</span></td></tr>
+        <tr><td>Open items</td><td><code>brain.py todo</code> collects the checkboxes for free. Only the ranking is AI work.</td><td><span class="cost free">mostly free</span></td></tr>
+        <tr><td>YouTube video (Claude Code only)</td><td>Fetching the captions is a free script. Reading the transcript and writing the summary is AI work, roughly 1,500 to 2,000 tokens per 10 minutes of video.</td><td><span class="cost ai">on request</span></td></tr>
         <tr><td>Save reminder (optional)</td><td>One short extra AI reply after 8 prompts, then at most one every 15.</td><td><span class="cost ai">opt-in</span></td></tr>
       </tbody>
     </table>
@@ -583,6 +585,9 @@ project: my-app</pre></div>
         <tr><td class="say">review my vault</td><td><code>brain-review</code>: lint plus "is this still true?" audit; fixes only with your approval</td></tr>
         <tr><td class="say">is my brain working?</td><td><code>brain-doctor</code> checks the install</td></tr>
         <tr><td class="say">set up my profile</td><td><code>brain-onboard</code>: a short interview that fills <code>me/</code></td></tr>
+        <tr><td class="say">what should I do today?</td><td><code>brain.py todo</code> lists every open <code>- [ ]</code> by project and area; the AI ranks them</td></tr>
+        <tr><td class="say">save this as a how-to</td><td>Steps, pitfalls and "last used" in <code>concepts/how-to-…</code>; searched before the next run</td></tr>
+        <tr><td class="say">summarize this video: &lt;YouTube link&gt;</td><td><code>brain-youtube</code> (Claude Code only, needs yt-dlp): summary + action points; "save it" files it</td></tr>
         <tr><td class="say">import what ChatGPT knows about me</td><td><code>brain-import</code>: paste once, or let the AI interview the other app in rounds</td></tr>
         <tr><td class="say">check for second-brain updates</td><td><code>brain-update</code> (chapter 8)</td></tr>
       </tbody>
@@ -767,6 +772,55 @@ const SCENARIOS = [
       b: "One log line per file, the index regenerated once per change, and a short list of files for you.",
       label: "log.md",
       code: "- 2026-11-29 16:10 | write | " + BT + "sources/onboarding-guide.md" + BT + "\n- 2026-11-29 16:11 | write | " + BT + "concepts/deploy-approvals.md" + BT + "\n- 2026-11-29 16:11 | write | " + BT + "areas/career.md" + BT }
+  ]
+},
+{
+  id: "howto", name: "A workflow becomes a how-to", hint: "it worked! / do the release again",
+  steps: [
+    { t: "A multi-step task just worked", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "Setting something up, a release, a tricky fix. Once you confirm it worked (or the checks pass), the steps are worth keeping.",
+      label: "Chat", code: "You: it works, the release is out!" },
+    { t: "The steps are saved as a how-to", nodes: ["ai", "skill", "runtime", "vault"], edges: ["ai-skill", "ai-runtime", "runtime-vault"], cost: "ai", touch: "creates concepts/how-to-…",
+      b: "Search first; update an existing how-to instead of making a second one. Steps, not code. Pitfalls are what went wrong this time.",
+      label: "concepts/how-to-release-my-app.md",
+      code: "## When to use\nYou say \"release my-app\".\n## Steps\n1. Bump the version in pyproject.toml\n2. Run the tests, then tag vX.Y.Z\n3. Push the tag; CI publishes\n## Pitfalls\n- CI fails if the changelog has no entry\n## Last used\n- 2026-12-01: released 1.4.0" },
+    { t: "Next time: one sentence is enough", nodes: ["you", "ai", "runtime", "vault"], edges: ["you-ai", "ai-runtime", "runtime-vault"], cost: "ai", touch: "reads the how-to",
+      b: "The always-on block tells the AI to search for a how-to before a task it may have done before. It follows the steps, then updates Last used.",
+      label: "Chat",
+      code: "You: do the release again\nAI: (search: how to release my-app) -> following concepts/how-to-release-my-app" }
+  ]
+},
+{
+  id: "todo", name: "What should I do today?", hint: "what should I do today?",
+  steps: [
+    { t: "A script collects every open checkbox", nodes: ["ai", "runtime", "vault"], edges: ["ai-runtime", "runtime-vault"], cost: "free", touch: "reads all notes",
+      b: "Every - [ ] in the vault: project pages, YouTube action points, inbox. Code blocks, raw/, archive/ and deprecated notes are skipped; private notes only when you ask.",
+      label: "Terminal (run by the AI)",
+      code: "$ brain.py todo\n4 open item(s) in 3 note(s)\n\ninbox\n  [ ] look at Postgres 18   (inbox/postgres-18.md:8)\n\nprojects/my-app\n  [ ] put checkout behind a flag   (projects/my-app/overview.md:21)\n  [ ] answer Sam about the API     (projects/my-app/overview.md:22)\n\nsources\n  [ ] read the book from [20:02]   (sources/ship-small.md:30)" },
+    { t: "The AI ranks them for you", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
+      b: "Using your profile and project pages: deadlines, blockers, what you said matters most.",
+      label: "Chat",
+      code: "Today:\n1. Answer Sam (blocks the API work)\n2. Checkout flag (my-app release this week)\nLater: Postgres 18, the book." }
+  ]
+},
+{
+  id: "youtube", name: "A YouTube video", hint: "Claude Code only: summarize this video: <link>",
+  steps: [
+    { t: "You paste a YouTube link", nodes: ["you", "ai"], edges: ["you-ai"], cost: "ai",
+      b: "Claude Code only, and it needs yt-dlp on the machine (brew install yt-dlp). The brain-youtube skill is not installed for Copilot.",
+      label: "Chat", code: "You: summarize this video: https://youtu.be/abc123XYZ_0" },
+    { t: "A script fetches the transcript", nodes: ["ai", "skill", "runtime"], edges: ["ai-skill", "ai-runtime"], cost: "free", touch: "temp folder only",
+      b: "brain.py reduces the link to its video id and asks yt-dlp for the captions only, never the video. It prefers the spoken language over translated or dubbed tracks, and writes timestamped paragraphs to a temp folder, not the vault.",
+      label: "Terminal (run by the AI)",
+      code: "$ brain.py transcript \"https://youtu.be/abc123XYZ_0\" --out /tmp/yt/\n/tmp/yt/youtube-abc123XYZ_0.md  (video abc123XYZ_0, ~4200 words)" },
+    { t: "Summary and action points, in chat first", nodes: ["ai", "vault", "you"], edges: ["skill-vault", "you-ai"], cost: "ai", touch: "reads your projects",
+      b: "The AI reads the transcript, checks your profile and project pages, and writes action points for you, not generic advice. Nothing is written yet.",
+      label: "Chat",
+      code: "TL;DR: deploy small, measure everything.\nTakeaways:\n1. [3:10] Feature flags beat long branches\n2. [12:45] Track lead time, not lines of code\nAction points:\n- [ ] my-app: put the new checkout behind a flag\n- [ ] career: read the book mentioned at [20:02]\nSave to vault?" },
+    { t: "On OK: the normal ingest flow", nodes: ["ai", "skill", "runtime", "vault"], edges: ["ai-skill", "skill-vault", "ai-runtime", "runtime-vault"], cost: "ai", touch: "raw/ + sources/ + project",
+      b: "The transcript goes to raw/ unchanged, one source page holds the summary and the action checkboxes, and project actions land on that project's page.",
+      label: "Vault",
+      code: "raw/youtube-abc123XYZ_0.md          (transcript)\nsources/ship-small-ship-often.md     summary + [ ] action points\nprojects/my-app/overview.md          + next step (see source)" }
   ]
 },
 {

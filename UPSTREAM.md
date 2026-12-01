@@ -53,6 +53,7 @@ Or ask your AI: *"check for second-brain updates"*. That runs the `brain-update`
     - updater → `brain-update`
     - "pull data" (`veri-cek`): importing what other AI apps know about you → `brain-import`. Ported: the inventory, deep-dive, gap and closing prompts, provenance (raw answers kept, derived notes point to them), a resumable status page, stop rules, and clipboard copy. Changed: answers are stored as `raw/` files plus one `sources/` import page, reusing the ingest flow, and a quick paste mode was added. Not ported: importing chat export archives (`gecmis-import`).
   - **Hooks:** a small, budgeted session-start context (including standing rules).
+  - **YouTube capture** (from `yakala`'s YouTube path) → `brain-youtube` + `brain.py transcript`. Ported: the caption tier only (yt-dlp, preferring the original-language track over dubs). Not ported: the Defuddle chaptered transcript and the Whisper audio fallback.
   - **Installer safety:**
     - a managed-file hash manifest
     - marker-delimited blocks in shared files

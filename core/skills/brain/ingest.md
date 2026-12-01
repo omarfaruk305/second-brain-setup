@@ -4,6 +4,8 @@ The flow is **raw -> sources -> knowledge**. The original stays untouched. A sou
 
 ## Steps
 
+> A YouTube link: if the `brain-youtube` skill is available, use it instead (it fetches the transcript and adds action points).
+
 1. **Store the original** in `raw/`:
    - If the user gives a file that is not already in the vault, copy it to `raw/<kebab-name>.<ext>`. Do not move the user's file.
    - For a URL, there is usually no raw file. The URL itself is the source.

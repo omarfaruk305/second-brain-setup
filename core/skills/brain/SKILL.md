@@ -1,6 +1,6 @@
 ---
 name: brain
-description: The user's personal second-brain vault (Markdown notes). Use it to SAVE knowledge worth keeping, when the user says save, remember, note this or this is useful (in any language), or when a decision with its reason, a stated preference or personal fact, a non-obvious learning, people context or project status comes up. Use it to SEARCH the vault when the user asks about past decisions, preferences, people, projects or "what do I know about...". Use it to INGEST a document or URL into the vault. Do not use it for installation problems (brain-doctor), vault audits (brain-review), updating the setup (brain-update) or importing what other AI apps know about the user (brain-import).
+description: The user's personal second-brain vault (Markdown notes). Use it to SAVE knowledge worth keeping, when the user says save, remember, note this or this is useful (in any language), or when a decision with its reason, a stated preference or personal fact, a non-obvious learning, people context or project status comes up. Use it to SEARCH the vault when the user asks about past decisions, preferences, people, projects or "what do I know about...". Use it to INGEST a document or URL into the vault. Use it for TODO, listing open action items across the vault, when the user asks "what should I do today", "what is open" or "my todo list". Do not use it for installation problems (brain-doctor), vault audits (brain-review), updating the setup (brain-update) or importing what other AI apps know about the user (brain-import).
 ---
 
 # Brain: the personal second-brain vault
@@ -17,6 +17,7 @@ The vault is the single home for knowledge that should outlive a session. The cu
 | keep something ("save this", or you judge it valuable) | **SAVE** | [save.md](save.md) |
 | know something from the past | **SEARCH** | [search.md](search.md) |
 | file a document, PDF or URL | **INGEST** | [ingest.md](ingest.md) |
+| see what is open ("what should I do today?", "my open items") | **TODO** | run `{{BRAIN}} todo`, then rank the items using `me/profile.md` and the project pages; mention dates and blockers. Add `--folder projects/<name>` for one project. |
 
 Read the detail file for the operation you are doing. Do not load all of them.
 
@@ -28,6 +29,7 @@ Read the detail file for the operation you are doing. Do not load all of them.
 {{BRAIN}} context [--cwd <dir>]       # what the session-start hook would inject
 {{BRAIN}} after-write <path>...       # refresh index.md + log.md (idempotent)
 {{BRAIN}} lint                        # vault health report
+{{BRAIN}} todo [--folder projects/foo] [--private]   # open - [ ] items, grouped by project/area
 ```
 
 Types for `new` are `concept`, `entity`, `person`, `source`, `area`, `note` (which goes to inbox), and `project`, `architecture`, `decision`, `design`, `session` (these five need `--project`).

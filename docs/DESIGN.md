@@ -59,6 +59,10 @@ install.py       installer / updater / uninstaller; setup.sh + setup.cmd are fri
 | Commands use absolute paths; nothing on PATH | Works regardless of shell setup | Installing a `brain` command |
 | Save reminder: opt-in Stop hook, throttled (first at 8 prompts, then every 15), Claude Code only | The Stop hook runs after every reply, and session end can't be detected; Copilot hooks can't prompt the AI | Unthrottled reminder; `SessionEnd` (can't talk to the AI) |
 | Importing what other AI apps know is its own skill, `brain-import`, with a quick paste mode and a guided mode | Clear trigger phrases; pasted answers reuse the ingest flow (`raw/` file + one `sources/` import page), so provenance and lint work unchanged | Folding it into `brain-onboard` (hard to trigger, too long); a separate import folder |
+| YouTube support is a Claude-only skill (`brain-youtube`) plus an optional `brain.py transcript` command that shells out to `yt-dlp`; the URL is reduced to its video id first | The user's work machine uses Copilot and may not install third-party tools; the runtime stays stdlib-only and the command just reports "install yt-dlp" when it is missing. Caption-only for now; `-orig` tracks are preferred so dubbed videos give what was said | A pip dependency (`youtube-transcript-api`); a Whisper audio fallback (heavy, needs ffmpeg) |
+| Skills can be limited to some tools with `adapters: [...]` in `SKILL.md` frontmatter (stripped on install) | Keeps tool gating in the generic core with one line, no adapter code per skill | Per-adapter skill lists |
+| Workflows that worked are saved as `concept` notes titled `How to <task>` with a `how-to` tag, not a new note type | "Did it once, now it knows" (Avenox video, 2026-12-01). No template, folder or lint changes; the always-on block tells the AI to search `how to <task>` before repeating a task | A new `howto` note type (more moving parts); generating a skill per workflow (too heavy, tool-specific) |
+| Open items are plain `- [ ]` checkboxes anywhere in the vault, listed by `brain.py todo` | Zero tokens to collect, works with YouTube action points and project pages, readable in Obsidian | Avenox's separate task system (not ported); a `tasks.md` file (one more place to keep in sync) |
 | `setup.sh` / `setup.cmd` wrap `install.py` | Beginner-friendly questions, one installer to maintain | Rewriting the installer in shell |
 
 ## Vault structure
@@ -99,6 +103,7 @@ As of 0.1.0 (2026-11-29):
 - A reminder alternative for Copilot, if Copilot hooks gain a way to prompt the AI.
 - A scheduled "review my vault" reminder.
 - Importing chat export archives (`conversations.json`, Google Takeout), as in Avenox's `gecmis-import`.
+- YouTube videos without captions: download audio only, transcribe with local Whisper, delete the audio (Avenox's last tier).
 
 ## Evaluating a new feature (for example from an upstream release)
 
@@ -129,3 +134,15 @@ or simply: *"check for second-brain updates"*, which uses the installed `brain-u
 7. Added the opt-in save reminder (`--nudge`).
 8. Added `setup.sh` / `setup.cmd`, the interactive tutorial (`docs/tutorial.html`), `USAGE.md`, this file and the maintainer rules in `AGENTS.md`.
 9. Ported Avenox's "pull data" (`veri-cek`) as the `brain-import` skill, with a quick paste mode; `brain-onboard` now offers it at the end.
+
+### 2026-12-01: YouTube to vault (unreleased)
+1. Added `brain.py transcript <url>` (yt-dlp captions, spoken-language track first, timestamped paragraphs) and the Claude-only `brain-youtube` skill (summary, takeaways and action points in chat; ingest on OK).
+2. Added the `adapters:` skill frontmatter so the skill is not installed for Copilot (work machine, no third-party installs).
+3. Tested live on an English video with creator subtitles and a Turkish video with auto captions (`tr-orig`).
+4. Fixed on the first real use: on auto-dubbed videos the metadata language is the dub, so the spoken language now comes from the audio track marked "original".
+
+### 2026-12-01: how-tos and open items (unreleased)
+1. Reviewed Avenox's video "Bu Yapay Zeka Kendi Hafızasını Yazıyor" (the first real use of `brain-youtube`) against this setup. Picked two gaps: procedures are not remembered, and there is no open-items view.
+2. Added the how-to save rule (`save.md` step 4, the always-on block, the save reminder text).
+3. Added `brain.py todo` and the TODO operation in the `brain` skill, plus a Claude allow rule.
+4. Not built yet, from the same review: a doctor warning when the session-start context is truncated, and a pushback-level question in `brain-onboard`.

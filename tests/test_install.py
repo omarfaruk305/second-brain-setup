@@ -175,6 +175,23 @@ class InstallTest(unittest.TestCase):
         onboard = (self.home / ".claude" / "skills" / "brain-onboard" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("brain-import", onboard)
 
+    def test_todo_is_allowed_and_howto_rule_is_always_on(self):
+        self.run_install()
+        allow = self.settings_data()["permissions"]["allow"]
+        self.assertTrue(any(r.endswith(" todo:*)") for r in allow), allow)
+        for path in (self.claude_md, self.home / ".copilot" / "copilot-instructions.md"):
+            self.assertIn("how to <task>", path.read_text(encoding="utf-8"))
+
+    def test_youtube_skill_is_claude_only(self):
+        self.run_install()
+        skill = self.home / ".claude" / "skills" / "brain-youtube" / "SKILL.md"
+        text = skill.read_text(encoding="utf-8")
+        self.assertIn("transcript", text)
+        self.assertNotIn("adapters:", text)
+        self.assertNotRegex(text, r"\{\{[A-Z_]+\}\}")
+        self.assertFalse((self.home / ".copilot" / "skills" / "brain-youtube").exists())
+        self.assertTrue((self.home / ".copilot" / "skills" / "brain" / "SKILL.md").is_file())
+
     def test_install_is_idempotent(self):
         self.run_install()
         first = tree(self.home / ".claude") | tree(self.home / ".copilot")
