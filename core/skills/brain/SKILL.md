@@ -32,7 +32,7 @@ Read the detail file for the operation you are doing. Do not load all of them.
 {{BRAIN}} todo [--folder projects/foo] [--private]   # open - [ ] items, grouped by project/area
 ```
 
-Types for `new` are `concept`, `entity`, `person`, `source`, `area`, `note` (which goes to inbox), and `project`, `architecture`, `decision`, `design`, `session` (these five need `--project`).
+Types for `new` are `concept`, `entity`, `person`, `source`, `area`, `note` (which goes to inbox), and `project`, `architecture`, `decision`, `design`, `session`, `history` (these six need `--project`).
 
 {{AFTER_WRITE}}
 
@@ -40,7 +40,7 @@ Types for `new` are `concept`, `entity`, `person`, `source`, `area`, `note` (whi
 
 | Knowledge | Location |
 |---|---|
-| About one project | `projects/<project>/`: `overview.md`, `architecture.md`, `decisions/YYYY-MM-DD-<slug>.md`, `design/<slug>.md`, `sessions/YYYY-MM-DD-<slug>.md` |
+| About one project | `projects/<project>/`: `overview.md` (current state only, under ~120 lines), `history.md` (dated diary), `architecture.md`, `decisions/YYYY-MM-DD-<slug>.md`, `design/<slug>.md`, `sessions/YYYY-MM-DD-<slug>.md` |
 | Reusable idea, pattern, how-to, lesson | `concepts/<slug>.md` |
 | Tool, service, product, library, organization | `entities/<slug>.md` |
 | A person | `people/<first-last>.md` |

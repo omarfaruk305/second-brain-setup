@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Short project overviews:** `overview.md` now holds the current state only (about 8 Status bullets, under ~120 lines). Dated entries, finished checklists and full decision text go to the new `history` note type, `projects/<project>/history.md` (`brain.py new history ... --project X`). The save rules, `brain-scribe`, the vault rules and the project template (now with `## Next steps`) say so.
+- **Length warning:** after a write, `brain.py after-write` prints `too long:` for an overview over 120 lines or another note over 300 (history exempt). In Claude Code the after-write hook passes the warning to the AI, so it trims the page in the same turn. The note itself is never changed by the hook.
 - **YouTube to vault** (Claude Code only): new `brain-youtube` skill. Share a link to get a summary, timestamped takeaways and personal action points; on OK the transcript goes to `raw/youtube-<id>.md` and a source page is created.
 - **Runtime:** `brain.py transcript <url> [--out FILE|DIR]` reads YouTube captions through `yt-dlp`, preferring the spoken language over translated or dubbed tracks. `yt-dlp` is optional and only needed for this command; the runtime stays standard-library only.
 - **How-tos from workflows that worked:** the save rules and the always-on block now treat a successful multi-step task as knowledge. It is saved as `concepts/how-to-<task>.md` (When to use, Steps, Pitfalls, Last used) and searched before the same kind of task is repeated. The save reminder mentions it too.

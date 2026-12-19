@@ -127,6 +127,48 @@ class BrainTest(unittest.TestCase):
         self.assertEqual(res2["logged"], [])
         self.assertEqual((self.vault / "log.md").read_text(encoding="utf-8"), log)
 
+    def test_after_write_warns_on_long_overview(self):
+        path = brain.new_note(self.vault, "project", "my-app", None, "An app.", None)
+        payload = {"tool_input": {"file_path": str(path)}}
+        self.assertEqual(hook_after_write(self.vault, payload)["too_long"], [])
+        before = path.read_text(encoding="utf-8") + "".join(
+            f"- 2026-01-{i % 28 + 1:02d}: entry {i}\n" for i in range(brain.OVERVIEW_MAX_LINES))
+        path.write_text(before, encoding="utf-8")
+        res = hook_after_write(self.vault, payload)
+        self.assertEqual(len(res["too_long"]), 1)
+        self.assertIn("projects/my-app/overview.md", res["too_long"][0])
+        self.assertIn("projects/my-app/history.md", res["too_long"][0])
+        self.assertEqual(path.read_text(encoding="utf-8"), before, "the hook only warns")
+
+    def test_after_write_long_history_and_notes(self):
+        hist = brain.new_note(self.vault, "history", "my-app history", "my-app", "Diary.", None)
+        self.assertEqual(hist, self.vault / "projects" / "my-app" / "history.md")
+        note = brain.new_note(self.vault, "concept", "Long idea", None, "Long.", None)
+        filler = "".join(f"- line {i}\n" for i in range(brain.NOTE_MAX_LINES))
+        for p in (hist, note):
+            p.write_text(p.read_text(encoding="utf-8") + filler, encoding="utf-8")
+        res = brain.after_write(self.vault, [hist, note])
+        self.assertEqual(len(res["too_long"]), 1, "history.md is exempt")
+        self.assertIn("concepts/long-idea.md", res["too_long"][0])
+
+    def test_hook_after_write_prints_additional_context_for_claude(self):
+        import contextlib, io
+        from unittest import mock
+        path = brain.new_note(self.vault, "project", "my-app", None, "An app.", None)
+        path.write_text(path.read_text(encoding="utf-8") + "- x\n" * 200, encoding="utf-8")
+        payload = json.dumps({"tool_input": {"file_path": str(path)}})
+        for tool, expect in (("claude", True), ("copilot", False)):
+            out = io.StringIO()
+            argv = ["--vault", str(self.vault), "hook", "after-write", "--tool", tool]
+            with mock.patch("sys.stdin", io.StringIO(payload)), contextlib.redirect_stdout(out):
+                self.assertEqual(brain.main(argv), 0)
+            if expect:
+                ctx = json.loads(out.getvalue())["hookSpecificOutput"]
+                self.assertEqual(ctx["hookEventName"], "PostToolUse")
+                self.assertIn("overview.md", ctx["additionalContext"])
+            else:
+                self.assertEqual(out.getvalue(), "")
+
     def test_after_write_json_string_arguments(self):
         path = brain.new_note(self.vault, "entity", "Postgres", None, "A database.", None)
         payload = {"toolName": "edit", "toolArgs": json.dumps({"path": str(path)})}

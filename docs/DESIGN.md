@@ -58,6 +58,7 @@ install.py       installer / updater / uninstaller; setup.sh + setup.cmd are fri
 | Narrow Claude permissions (named subcommands only) | A blanket rule would allow `--vault <anywhere>` and network calls without asking | `Bash(brain.py:*)` |
 | Commands use absolute paths; nothing on PATH | Works regardless of shell setup | Installing a `brain` command |
 | Save reminder: opt-in Stop hook, throttled (first at 8 prompts, then every 15), Claude Code only | The Stop hook runs after every reply, and session end can't be detected; Copilot hooks can't prompt the AI | Unthrottled reminder; `SessionEnd` (can't talk to the AI) |
+| A project overview is the current state (about 8 status bullets, under ~120 lines); dated entries go to `projects/<p>/history.md`. The after-write hook only warns (Claude Code `additionalContext`), it never rewrites the note | "Add a dated bullet" plus a 300-line split rule nobody checked turned a real overview into a 296-line diary in two weeks; a hook warning reaches the AI at the moment it writes, so the user never has to notice | A hard cap enforced by the hook (would change the note after the AI wrote it); only a lint check (runs on demand, too late) |
 | Importing what other AI apps know is its own skill, `brain-import`, with a quick paste mode and a guided mode | Clear trigger phrases; pasted answers reuse the ingest flow (`raw/` file + one `sources/` import page), so provenance and lint work unchanged | Folding it into `brain-onboard` (hard to trigger, too long); a separate import folder |
 | YouTube support is a Claude-only skill (`brain-youtube`) plus an optional `brain.py transcript` command that shells out to `yt-dlp`; the URL is reduced to its video id first | The user's work machine uses Copilot and may not install third-party tools; the runtime stays stdlib-only and the command just reports "install yt-dlp" when it is missing. Caption-only for now; `-orig` tracks are preferred so dubbed videos give what was said | A pip dependency (`youtube-transcript-api`); a Whisper audio fallback (heavy, needs ffmpeg) |
 | Skills can be limited to some tools with `adapters: [...]` in `SKILL.md` frontmatter (stripped on install) | Keeps tool gating in the generic core with one line, no adapter code per skill | Per-adapter skill lists |
@@ -146,3 +147,9 @@ or simply: *"check for second-brain updates"*, which uses the installed `brain-u
 2. Added the how-to save rule (`save.md` step 4, the always-on block, the save reminder text).
 3. Added `brain.py todo` and the TODO operation in the `brain` skill, plus a Claude allow rule.
 4. Not built yet, from the same review: a doctor warning when the session-start context is truncated, and a pushback-level question in `brain-onboard`.
+
+### 2026-12-19: overview stays short (unreleased)
+1. A real project overview had grown to 296 lines: 165 of them were a dated Status diary, plus a tool review and finished checklists. Cause: the template and the save rules said "add a dated bullet" and nothing pushed back.
+2. Overview = current state; new `history` note type (`projects/<p>/history.md`) for the diary. Rules updated in the `brain` skill, `save.md`, `brain-scribe` and the vault rules; project template gained `## Next steps`.
+3. `after_write` now reports pages over their limit (overview 120 lines, other notes 300, history exempt); the Claude Code hook passes it to the AI as `additionalContext`.
+

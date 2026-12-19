@@ -92,7 +92,13 @@ NOTE_TYPES = {
     "decision": ("projects/{project}/decisions/{date}-{slug}.md", True),
     "design": ("projects/{project}/design/{slug}.md", True),
     "session": ("projects/{project}/sessions/{date}-{slug}.md", True),
+    "history": ("projects/{project}/history.md", True),
 }
+
+# Length limits. An overview is the project's current state; past a limit the
+# after-write hook tells the AI to move the dated diary out (to history.md).
+OVERVIEW_MAX_LINES = 120
+NOTE_MAX_LINES = 300
 
 
 # --- configuration ----------------------------------------------------------------
@@ -380,7 +386,31 @@ def after_write(vault: Path, paths: list[Path]) -> dict:
         notes.append(rel)
     reindexed = ensure_index(vault) if paths else False
     logged = append_log(vault, notes) if notes else []
-    return {"reindexed": reindexed, "logged": logged}
+    return {"reindexed": reindexed, "logged": logged, "too_long": too_long(vault, notes)}
+
+
+def too_long(vault: Path, notes: list[str]) -> list[str]:
+    """One warning line per written note that is over its length limit."""
+    out = []
+    for rel in notes:
+        try:
+            n = len(read_text(vault / rel).splitlines())
+        except OSError:
+            continue
+        parts = rel.split("/")
+        if len(parts) == 3 and parts[0] == "projects" and parts[2] == "overview.md":
+            if n > OVERVIEW_MAX_LINES:
+                out.append(
+                    f"{rel} is {n} lines (limit {OVERVIEW_MAX_LINES}). An overview is the current "
+                    f"state only. Trim it now: move dated Status bullets, finished checklists and "
+                    f"the full text of old decisions unchanged to projects/{parts[1]}/history.md "
+                    f"(newest first), move reusable knowledge to concepts/ or entities/, and keep "
+                    f"## Status to about 8 current bullets. Keep ## Rules as it is. Tell the user "
+                    f"in one line what moved.")
+        elif n > NOTE_MAX_LINES and not (parts[0] == "projects" and parts[-1] == "history.md"):
+            out.append(f"{rel} is {n} lines (limit {NOTE_MAX_LINES}). Offer the user to split it "
+                       f"into one page per idea.")
+    return out
 
 
 # --- session context ----------------------------------------------------------------
@@ -818,7 +848,13 @@ def cmd_hook(args) -> int:
             _collect_strings(payload, strings)
             paths = vault_paths(strings, vault, cwd)
             if paths:
-                after_write(vault, paths)
+                res = after_write(vault, paths)
+                # Claude Code reads additionalContext from PostToolUse hooks.
+                if res["too_long"] and args.tool == "claude":
+                    print(json.dumps({"hookSpecificOutput": {
+                        "hookEventName": "PostToolUse",
+                        "additionalContext": "second-brain: " + " ".join(res["too_long"]),
+                    }}))
         elif args.event == "stop":
             reason = stop_nudge(payload, brain_home() / "state" / "nudge.json")
             if reason:
@@ -1239,6 +1275,8 @@ def main(argv: list[str] | None = None) -> int:
         res = after_write(vault, paths)
         print(f"index {'updated' if res['reindexed'] else 'unchanged'}; "
               f"logged: {', '.join(res['logged']) or 'nothing new'}")
+        for warning in res["too_long"]:
+            print(f"too long: {warning}")
         return 0
     if args.cmd == "reindex":
         print("index.md updated" if ensure_index(vault) else "index.md already current")

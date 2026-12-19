@@ -25,7 +25,8 @@ A setup repo that connects your AI coding tools (**Claude Code** and/or **GitHub
    │
    ├─ brain-youtube (Claude Code only) ── brain.py transcript (yt-dlp) ──► summary + action points ──► INGEST on OK
    │
-   └─ after-write hook (0 tokens) ──► regenerates index.md, appends log.md
+   └─ after-write hook (0 tokens) ──► regenerates index.md, appends log.md;
+                                      warns the AI when a page is over its length limit
 ```
 
 **The AI does the judgment work:** what to save, writing the note, answering from notes.
@@ -192,7 +193,8 @@ sources/                one summary page per document or URL
 concepts/               reusable ideas, patterns, how-tos, lessons
 entities/               tools, services, products, libraries, organizations
 people/                 one page per person (stated vs inferred facts)
-projects/<project>/     overview.md, architecture.md, decisions/, design/, sessions/
+projects/<project>/     overview.md (current state, <~120 lines), history.md (dated diary),
+                        architecture.md, decisions/, design/, sessions/
 areas/                  life areas: health, finance, career, home, learning...
 me/                     profile.md, preferences.md (## Rules = standing rules)
 archive/                stale pages (moved here, never deleted)
