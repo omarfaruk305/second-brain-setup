@@ -6,7 +6,7 @@ Goal: answer with the fewest notes read. The index plus a targeted search beats 
 
 1. **Search.** Run `{{BRAIN}} search <terms...>`.
    - Use 2-5 key terms: the English terms, plus the user's original-language terms if they asked in another language.
-   - Narrow with `--folder projects/<name>` when the question is about one project.
+   - Narrow with `--folder projects/<name>` when the question is about one project. If that is thin, open the project's `overview.md` and follow its `## Pages` map to the page that fits.
    - Use `--all` to include `raw/` and `archive/` only when the wiki has no answer.
 2. **Use the index if the search is thin.** Read `{{VAULT}}/index.md` (one line per note) to spot pages whose names or summaries fit.
 3. **Read at most 5 notes**, the best matches first. If you think you need more, the question is too broad: answer what you can and offer to dig deeper.

@@ -38,7 +38,7 @@ Put each finding in one class:
 | **broken** | broken link, missing frontmatter, or an invented source path (from lint) |
 | **stale** | a newer source shows a different state |
 | **conflicting** | two notes or rules say different things about the same topic (including open `> [!conflict]` callouts) |
-| **misplaced** | in the wrong folder, e.g. a one-project rule in `me/preferences.md`, or an inbox note whose place is now clear |
+| **misplaced** | in the wrong folder, e.g. a one-project rule in `me/preferences.md`, an inbox note whose place is now clear, or subject detail in a project's `overview.md` that belongs in its own `topics/` page |
 | **duplicate** | two pages on the same topic that should be merged |
 | **unsaved** | a decision the user stated in this session that is not in the vault |
 | **forgotten** | an old open item with no next step or owner |

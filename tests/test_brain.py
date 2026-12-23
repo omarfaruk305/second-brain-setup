@@ -140,6 +140,39 @@ class BrainTest(unittest.TestCase):
         self.assertIn("projects/my-app/history.md", res["too_long"][0])
         self.assertEqual(path.read_text(encoding="utf-8"), before, "the hook only warns")
 
+    def test_after_write_warns_on_few_but_huge_overview_lines(self):
+        path = brain.new_note(self.vault, "project", "my-app", None, "An app.", None)
+        path.write_text(path.read_text(encoding="utf-8") + "- " + "x" * brain.OVERVIEW_MAX_CHARS + "\n",
+                        encoding="utf-8")
+        self.assertLess(len(path.read_text(encoding="utf-8").splitlines()), brain.OVERVIEW_MAX_LINES)
+        res = brain.after_write(self.vault, [path])
+        self.assertEqual(len(res["too_long"]), 1)
+        self.assertIn("projects/my-app/topics/", res["too_long"][0])
+
+    def test_after_write_warns_until_topic_is_linked(self):
+        overview = brain.new_note(self.vault, "project", "my-app", None, "An app.", None)
+        topic = brain.new_note(self.vault, "topic", "Sales channels", "my-app", "Fees.", None)
+        self.assertEqual(topic, self.vault / "projects" / "my-app" / "topics" / "sales-channels.md")
+        res = brain.after_write(self.vault, [topic])
+        self.assertEqual(len(res["unlinked"]), 1)
+        self.assertIn("projects/my-app/overview.md", res["unlinked"][0])
+        base = overview.read_text(encoding="utf-8")
+        # a longer name must not count as a link to this page
+        overview.write_text(base + "- [[projects/my-app/topics/sales-channels-old]] - x\n", encoding="utf-8")
+        self.assertEqual(len(brain.after_write(self.vault, [topic])["unlinked"]), 1)
+        for link in ("[[projects/my-app/topics/sales-channels]]",
+                     "[[projects/my-app/topics/sales-channels|Channels]]"):
+            overview.write_text(base + f"- {link} - fees\n", encoding="utf-8")
+            self.assertEqual(brain.after_write(self.vault, [topic])["unlinked"], [], link)
+
+    def test_after_write_unlinked_exemptions(self):
+        overview = brain.new_note(self.vault, "project", "my-app", None, "An app.", None)
+        notes = [overview,
+                 brain.new_note(self.vault, "decision", "Pick a db", "my-app", "Postgres.", None),
+                 brain.new_note(self.vault, "session", "Export", "my-app", "Done.", None),
+                 brain.new_note(self.vault, "concept", "Backoff", None, "Retry.", None)]
+        self.assertEqual(brain.after_write(self.vault, notes)["unlinked"], [])
+
     def test_after_write_long_history_and_notes(self):
         hist = brain.new_note(self.vault, "history", "my-app history", "my-app", "Diary.", None)
         self.assertEqual(hist, self.vault / "projects" / "my-app" / "history.md")

@@ -93,11 +93,14 @@ NOTE_TYPES = {
     "design": ("projects/{project}/design/{slug}.md", True),
     "session": ("projects/{project}/sessions/{date}-{slug}.md", True),
     "history": ("projects/{project}/history.md", True),
+    "topic": ("projects/{project}/topics/{slug}.md", True),
 }
 
-# Length limits. An overview is the project's current state; past a limit the
-# after-write hook tells the AI to move the dated diary out (to history.md).
-OVERVIEW_MAX_LINES = 120
+# Length limits. An overview is the project's entry page (a map); past a limit the
+# after-write hook tells the AI to move the details into the project's other pages.
+# Characters count too: a few paragraph-long bullets can hide in very few lines.
+OVERVIEW_MAX_LINES = 80
+OVERVIEW_MAX_CHARS = 6000
 NOTE_MAX_LINES = 300
 
 
@@ -386,7 +389,8 @@ def after_write(vault: Path, paths: list[Path]) -> dict:
         notes.append(rel)
     reindexed = ensure_index(vault) if paths else False
     logged = append_log(vault, notes) if notes else []
-    return {"reindexed": reindexed, "logged": logged, "too_long": too_long(vault, notes)}
+    return {"reindexed": reindexed, "logged": logged, "too_long": too_long(vault, notes),
+            "unlinked": unlinked(vault, notes)}
 
 
 def too_long(vault: Path, notes: list[str]) -> list[str]:
@@ -394,22 +398,53 @@ def too_long(vault: Path, notes: list[str]) -> list[str]:
     out = []
     for rel in notes:
         try:
-            n = len(read_text(vault / rel).splitlines())
+            text = read_text(vault / rel)
         except OSError:
             continue
+        n = len(text.splitlines())
         parts = rel.split("/")
         if len(parts) == 3 and parts[0] == "projects" and parts[2] == "overview.md":
-            if n > OVERVIEW_MAX_LINES:
+            if n > OVERVIEW_MAX_LINES or len(text) > OVERVIEW_MAX_CHARS:
+                base = f"projects/{parts[1]}"
                 out.append(
-                    f"{rel} is {n} lines (limit {OVERVIEW_MAX_LINES}). An overview is the current "
-                    f"state only. Trim it now: move dated Status bullets, finished checklists and "
-                    f"the full text of old decisions unchanged to projects/{parts[1]}/history.md "
-                    f"(newest first), move reusable knowledge to concepts/ or entities/, and keep "
-                    f"## Status to about 8 current bullets. Keep ## Rules as it is. Tell the user "
-                    f"in one line what moved.")
+                    f"{rel} is {n} lines and {len(text)} characters (limits {OVERVIEW_MAX_LINES} "
+                    f"and {OVERVIEW_MAX_CHARS}). An overview is the project's entry page, not a "
+                    f"store. Trim it now, moving text unchanged: dated Status bullets and finished "
+                    f"checklists to {base}/history.md (newest first), each subject (research, "
+                    f"costs, setup...) to its own {base}/topics/<slug>.md, system shape to "
+                    f"{base}/architecture.md, decisions to {base}/decisions/, reusable knowledge "
+                    f"to concepts/ or entities/. Leave one line per page under ## Pages (what it "
+                    f"holds, when to open it) and about 8 short current bullets in ## Status. "
+                    f"Keep ## Rules as it is. Tell the user in one line what moved.")
         elif n > NOTE_MAX_LINES and not (parts[0] == "projects" and parts[-1] == "history.md"):
             out.append(f"{rel} is {n} lines (limit {NOTE_MAX_LINES}). Offer the user to split it "
                        f"into one page per idea.")
+    return out
+
+
+def unlinked(vault: Path, notes: list[str]) -> list[str]:
+    """One warning line per written project page that the project's overview does not link.
+
+    decisions/ and sessions/ are exempt: they grow without end, and index.md lists them.
+    """
+    out = []
+    for rel in notes:
+        parts = rel.split("/")
+        if parts[0] != "projects" or len(parts) < 3 or parts[2] == "overview.md":
+            continue
+        if len(parts) > 3 and (parts[2] not in ("topics", "design") or len(parts) != 4):
+            continue
+        overview = f"projects/{parts[1]}/overview.md"
+        try:
+            # the template's comments hold example links; they don't count
+            text = re.sub(r"<!--.*?-->", "", read_text(vault / overview), flags=re.S)
+        except OSError:
+            text = ""
+        target = re.escape(rel[:-len(".md")])
+        if not re.search(r"\[\[" + target + r"(?:\.md)?\s*(?:[|#\\]|\]\])", text, flags=re.I):
+            out.append(f"{rel} is not linked from {overview}. Add one line under its ## Pages "
+                       f"section (create the page or section if missing): "
+                       f"`- [[{rel[:-len('.md')]}]] - what it holds; open when ...`.")
     return out
 
 
@@ -469,7 +504,8 @@ def session_context(vault: Path, cwd: str | None, budget: int = CONTEXT_BUDGET) 
             summary = n.summary or "no summary"
             status = f", status: {n.status}" if n.status else ""
             lines.append(f"Project page: projects/{project}/overview.md - {summary}{status}. "
-                         "Read it before substantial work on this project.")
+                         "Read it before substantial work, then open only the pages it lists "
+                         "that fit the task.")
             project_rules = rules_section(overview, limit=400)
             if project_rules:
                 lines.append("Project rules:\n" + project_rules)
@@ -850,10 +886,11 @@ def cmd_hook(args) -> int:
             if paths:
                 res = after_write(vault, paths)
                 # Claude Code reads additionalContext from PostToolUse hooks.
-                if res["too_long"] and args.tool == "claude":
+                warnings = res["too_long"] + res["unlinked"]
+                if warnings and args.tool == "claude":
                     print(json.dumps({"hookSpecificOutput": {
                         "hookEventName": "PostToolUse",
-                        "additionalContext": "second-brain: " + " ".join(res["too_long"]),
+                        "additionalContext": "second-brain: " + " ".join(warnings),
                     }}))
         elif args.event == "stop":
             reason = stop_nudge(payload, brain_home() / "state" / "nudge.json")
@@ -1277,6 +1314,8 @@ def main(argv: list[str] | None = None) -> int:
               f"logged: {', '.join(res['logged']) or 'nothing new'}")
         for warning in res["too_long"]:
             print(f"too long: {warning}")
+        for warning in res["unlinked"]:
+            print(f"not linked: {warning}")
         return 0
     if args.cmd == "reindex":
         print("index.md updated" if ensure_index(vault) else "index.md already current")

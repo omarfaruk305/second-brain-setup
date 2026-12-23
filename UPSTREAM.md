@@ -31,11 +31,13 @@ Or ask your AI: *"check for second-brain updates"*. That runs the `brain-update`
   - the `> [!conflict]` protocol
   - "deprecate, never delete"
   - the 5-notes-per-query cap
+  - the thin entry page (`index.md`: "start here, follow links as needed"), applied per project as `overview.md` + `## Pages`
   - refiling good answers
   - `vault-lint.py`, adapted as `runtime/vault_lint.py` (MIT, see NOTICE)
 - **Changed:**
   - links are vault-relative paths, because short links collide once every project has an `overview.md`
   - `index.md` is generated instead of hand-edited
+  - the kit has one vault per project; here a project's own `concepts/` are called `topics/`, so they don't clash with the vault-wide `concepts/`
   - one consistent frontmatter set
   - `log.md` is written by a hook
 - **Not ported:**

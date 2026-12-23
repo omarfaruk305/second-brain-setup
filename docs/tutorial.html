@@ -659,7 +659,7 @@ const SCENARIOS = [
     { t: "A short pointer lands in the AI's context", nodes: ["ai", "hook"], edges: ["ai-hook"], cost: "ai",
       b: "This is the only text the setup adds on its own, once per session. The skills' full instructions are still not loaded: until a skill is needed, the AI sees only its one-paragraph description.",
       label: "Hook output, added to the session context",
-      code: "[second-brain] Personal vault: /Users/you/second-brain\nUse the " + BT + "brain" + BT + " skill to save knowledge worth keeping and to\nanswer questions about past decisions, preferences, people and\nprojects. Never write vault content into the current project.\nProject page: projects/my-app/overview.md - Invoice app for small\nshops, Django and Postgres, status: active. Read it before\nsubstantial work on this project.\nStanding rules from me/preferences.md:\n- **rule:** keep answers short and direct **why:** stated preference" }
+      code: "[second-brain] Personal vault: /Users/you/second-brain\nUse the " + BT + "brain" + BT + " skill to save knowledge worth keeping and to\nanswer questions about past decisions, preferences, people and\nprojects. Never write vault content into the current project.\nProject page: projects/my-app/overview.md - Invoice app for small\nshops, Django and Postgres, status: active. Read it before\nsubstantial work, then open only the pages it lists that fit the task.\nStanding rules from me/preferences.md:\n- **rule:** keep answers short and direct **why:** stated preference" }
   ]
 },
 {
@@ -1091,10 +1091,13 @@ const TREE = [
     code: FM("person", "Product owner at work; prefers async updates.") + "\n# Sam Lee\n\n## Stated\n- Prefers written updates over meetings\n\n## Inferred (unconfirmed)\n- Cares most about release dates" },
   { p: "projects/", d: 0, title: "One folder per project", tag: "",
     body: "Named after the repo folder in kebab-case, so ~/workspace/my-app maps to projects/my-app/. The session-start hook finds it automatically.",
-    code: "projects/\n  my-app/\n    overview.md\n    history.md\n    architecture.md\n    decisions/\n    design/\n    sessions/" },
-  { p: "my-app/overview.md", d: 1, title: "The project page", tag: "",
-    body: "Goal, current status, stack and key links. It holds what is true now, under about 120 lines; dated entries go to history.md, and the after-write hook warns the AI when the page grows past the limit. Its summary and its ## Rules section are what the session-start hook injects when you work in this repo.",
-    code: FM("project", "Invoice app for small shops, Django and Postgres", "\nproject: my-app") + "\n# My App\n\n## Goal\nSend and track invoices for small shops.\n\n## Rules\n- **rule:** run the tests before every commit **why:** CI is slow" },
+    code: "projects/\n  my-app/\n    overview.md      <- entry page, lists the rest\n    topics/\n    history.md\n    architecture.md\n    decisions/\n    design/\n    sessions/" },
+  { p: "my-app/overview.md", d: 1, title: "The project's entry page", tag: "",
+    body: "A short map: goal, current status, and a ## Pages list saying what each page holds and when to open it. The AI reads this first and opens only what the task needs. It stays under about 80 lines or 6,000 characters; details go to topics/, dated entries to history.md, and the after-write hook warns the AI when the page grows past the limit or misses a link. Its summary and its ## Rules section are what the session-start hook injects when you work in this repo.",
+    code: FM("project", "Invoice app for small shops, Django and Postgres", "\nproject: my-app") + "\n# My App\n\n## Goal\nSend and track invoices for small shops.\n\n## Status\n- Live for 3 shops; PDF export in progress\n\n## Pages\n- [[projects/my-app/topics/bank-formats]] - CSV rules per bank;\n  open when working on export\n- [[projects/my-app/architecture]] - components and data flow;\n  open before structural changes\n\n## Rules\n- **rule:** run the tests before every commit **why:** CI is slow" },
+  { p: "my-app/topics/", d: 1, title: "One subject per page", tag: "",
+    body: "Research, costs, a market, a setup, lessons: anything about this project that is not a decision, a design or a dated event. Each page gets one line in the overview's ## Pages map. If other projects could use it, it goes to concepts/ instead.",
+    code: "topics/bank-formats.md\ntopics/pricing-research.md" },
   { p: "my-app/architecture.md", d: 1, title: "System shape", tag: "",
     body: "Components, data flow, integrations. Kept as one page that is updated over time.",
     code: FM("architecture", "Django monolith, Postgres, a worker for PDF export.", "\nproject: my-app") + "\n# Architecture\n\n## Components\n- web (Django)\n- worker (PDF export)\n- Postgres" },
@@ -1120,7 +1123,7 @@ const TREE = [
     body: "Notes are moved here instead of being deleted. Not indexed, not searched unless asked.",
     code: "archive/old-hosting-plan.md" },
   { p: "_templates/", d: 0, title: "One template per note type", tag: "",
-    body: "11 templates: concept, entity, person, project, architecture, decision, design, session, source, area, note. Edit them to taste; brain.py new uses them.",
+    body: "13 templates: concept, entity, person, project, topic, history, architecture, decision, design, session, source, area, note. Edit them to taste; brain.py new uses them.",
     code: "_templates/decision.md\n\n## Context\n## Options considered\n## Decision\n## Why\n## Consequences\n## Related" }
 ];
 const tree = $("tree");

@@ -15,10 +15,10 @@ The caller does the thinking; you do the filing. You exist to keep writing cheap
 ## Input from the caller
 
 - **finding** (required): the content to persist
-- **type** (required): `decision`, `project`, `architecture`, `design`, `session`, `history`, `concept`, `entity`, `person`, `source`, `area` or `note`
+- **type** (required): `decision`, `project`, `architecture`, `design`, `session`, `history`, `topic`, `concept`, `entity`, `person`, `source`, `area` or `note`
 - **title** (required)
 - **summary**: one sentence. Write it yourself if it is missing.
-- **project**: required for `decision`, `architecture`, `design`, `session` and `history`
+- **project**: required for `decision`, `architecture`, `design`, `session`, `history` and `topic`
 - **links**: related notes, as vault-relative paths
 - **source**: `conversation` (default), `user`, `raw/<file>` or a URL
 
@@ -26,8 +26,9 @@ The caller does the thinking; you do the filing. You exist to keep writing cheap
 
 1. **Collision check.** Run `{{BRAIN}} search <2-3 key terms from the title>`.
    - If a page clearly covers the same topic, **update it**: add a dated bullet or section, and set `updated:` to today. Do not create a new page.
-   - **Project status** goes two places: replace the matching bullet in `## Status` of `projects/<project>/overview.md` (current state, about 8 bullets at most; never append a diary there), and add the dated entry at the top of `## Status log` in `projects/<project>/history.md` (create it with `new history`, then link it from the overview's `## Related`).
-   - If the hook says a page is over its length limit, do what the warning says, moving text unchanged, and mention it in your report.
+   - **Project status** goes two places: replace the matching bullet in `## Status` of `projects/<project>/overview.md` (current state, about 8 bullets at most; never append a diary there), and add the dated entry at the top of `## Status log` in `projects/<project>/history.md` (create it with `new history`, then link it from the overview's `## Pages`).
+   - **Other project knowledge** never goes into the overview's body. Put it in the page for its subject (`topics/`, `design/`, `architecture.md`, `decisions/`). For a new page, except in `decisions/` and `sessions/`, add one line under the overview's `## Pages`: the link, what it holds, when to open it.
+   - If the hook says a page is over its length limit or is not linked, do what the warning says, moving text unchanged, and mention it in your report.
    - If you are unsure whether it is the same topic, stop and return the candidate path to the caller.
 2. **Create**, only if nothing exists:
    ```
@@ -50,4 +51,4 @@ The caller does the thinking; you do the filing. You exist to keep writing cheap
 - **Secrets.** If the finding contains something that looks like a password, key, token or ID number, do not write it. Report it back to the caller.
 - **Privacy.** Health, finance, relationships and beliefs get `visibility: private`.
 - **Fixed files.** Never edit `index.md`, `log.md` or anything in `raw/`.
-- **One note per call.** Project status is the one exception: it updates the overview and `history.md` together.
+- **One note per call.** Two exceptions: project status updates the overview and `history.md` together, and a new project page also adds its line to the overview's `## Pages`.

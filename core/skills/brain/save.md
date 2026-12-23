@@ -27,7 +27,20 @@ When unsure, ask in one short line: "Worth saving X to your vault?"
 Run `{{BRAIN}} search <2-4 key terms>`. Use English terms plus any original-language terms the user used.
 
 - If a page on the topic exists, **update it** by adding a dated bullet or a section, and set `updated:` to today.
-- **Project status is the exception:** a project's `overview.md` holds the *current* state, not a diary. Rewrite its `## Status` bullets (about 8 at most) so they say what is true now, and add the dated entry at the top of `projects/<project>/history.md` (create it with `{{BRAIN}} new history "<Project> history" --project <name>` and link it from the overview's `## Related`). A finished checklist and the full text of an older decision move there too. A decision gets its own `decisions/` page or a one-line entry under `## Key decisions`, never a paragraph. Reusable knowledge (a tool review, a licence check, a how-to) goes to `concepts/` or `entities/`, with a link from the project.
+- **Project knowledge is the exception:** never add it to `overview.md` by default. The overview is the project's entry page, a short map. Route the knowledge first:
+
+  | What it is | Where it goes (under `projects/<project>/`) |
+  |---|---|
+  | What is true right now: live, blocked, waiting | `overview.md`, `## Status`: replace the matching bullet; about 8 short bullets at most |
+  | What happened, with a date; finished checklists | top of `history.md` (`{{BRAIN}} new history "<Project> history" --project <name>`) |
+  | A choice and its reason | `decisions/` page, plus one line under the overview's `## Key decisions` if it still matters |
+  | System shape, components, folder layout | `architecture.md` |
+  | Screens, look and feel | `design/<slug>.md` |
+  | Any other subject: research, market, costs, sales channels, constraints, setup, lessons | `topics/<slug>.md` (`{{BRAIN}} new topic "<Subject>" --project <name>`), one subject per page |
+  | Useful beyond this project | `concepts/` or `entities/` in the vault root, linked from the project |
+
+  One finding can touch two places, such as a status bullet and a history entry.
+- **Keep the map current.** Every new page in `topics/` or `design/`, and `architecture.md` and `history.md`, gets one line under the overview's `## Pages` (add the section if it is missing): `- [[projects/<project>/topics/sales-channels]] - fees per platform; open when pricing or listing`. Say what it holds and when to open it, so the next session can skip the rest.
 - If two pages overlap, update the more canonical one and link the other to it.
 
 ## 3. Create a page only if none exists
@@ -43,7 +56,8 @@ The command prints the new path. Open the file and fill in the template sections
 | Type | Use for |
 |---|---|
 | `decision` | A project choice with options and reasons. Use `--project`. For a life decision, add a dated bullet under `## Decisions` on the `areas/` page instead. |
-| `project` | A project's `overview.md`: goal, current status, stack, key decisions, rules, next steps. Create it the first time a project produces knowledge worth keeping. Keep it under about 120 lines. |
+| `project` | A project's `overview.md`, the entry page: goal, current status, the `## Pages` map, stack, key decisions, rules, next steps. Create it the first time a project produces knowledge worth keeping. Keep it under about 80 lines and 6,000 characters. |
+| `topic` | One subject inside one project (research, costs, a market, a setup). Use `--project`. If other projects could use it, make it a `concept`. |
 | `history` | A project's `history.md`: the dated diary (status entries, finished checklists, full decision text), newest first. Use `--project`. |
 | `architecture` | A project's system shape. |
 | `design` | UI/UX decisions. |
@@ -59,7 +73,7 @@ The command prints the new path. Open the file and fill in the template sections
 A "did it once, now it knows" memory. When a multi-step task has **succeeded** (the user confirmed it, or tests and checks passed), save the procedure so the next time takes one sentence.
 
 - **Search first:** `{{BRAIN}} search how to <task terms>`. If a how-to exists, update it: fix the steps that changed, add new pitfalls, and bump `updated:`.
-- **Otherwise create:** `{{BRAIN}} new concept "How to <task>" --summary "<when to use it, in one sentence>"`. Add the `how-to` tag. If it belongs to one project, link it from that project's `overview.md`.
+- **Otherwise create:** `{{BRAIN}} new concept "How to <task>" --summary "<when to use it, in one sentence>"`. Add the `how-to` tag. If it belongs to one project, link it from that project's `overview.md` under `## Pages`.
 - **Body:** replace the concept template's `## Content` and `## Key points` with these sections:
 
   ```
@@ -97,7 +111,7 @@ When the user corrects how you work, add one bullet to `## Rules` in `me/prefere
   - `conversation` for something from this chat
   - `user` for something the user stated about themselves
   - `raw/<file>` or a URL for a document
-- Keep one idea per page. Split a page when it grows past about 300 lines, and trim a project overview past about 120 (step 2). The after-write hook warns when a page you just wrote is over its limit: act on the warning in the same turn.
+- Keep one idea per page. Split a page when it grows past about 300 lines, and trim a project overview past about 80 lines or 6,000 characters (step 2). The after-write hook warns when a page you just wrote is over its limit, or is missing from the project's `## Pages` map: act on the warning in the same turn.
 
 ## 7. Contradictions
 

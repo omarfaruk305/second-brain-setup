@@ -58,7 +58,8 @@ install.py       installer / updater / uninstaller; setup.sh + setup.cmd are fri
 | Narrow Claude permissions (named subcommands only) | A blanket rule would allow `--vault <anywhere>` and network calls without asking | `Bash(brain.py:*)` |
 | Commands use absolute paths; nothing on PATH | Works regardless of shell setup | Installing a `brain` command |
 | Save reminder: opt-in Stop hook, throttled (first at 8 prompts, then every 15), Claude Code only | The Stop hook runs after every reply, and session end can't be detected; Copilot hooks can't prompt the AI | Unthrottled reminder; `SessionEnd` (can't talk to the AI) |
-| A project overview is the current state (about 8 status bullets, under ~120 lines); dated entries go to `projects/<p>/history.md`. The after-write hook only warns (Claude Code `additionalContext`), it never rewrites the note | "Add a dated bullet" plus a 300-line split rule nobody checked turned a real overview into a 296-line diary in two weeks; a hook warning reaches the AI at the moment it writes, so the user never has to notice | A hard cap enforced by the hook (would change the note after the AI wrote it); only a lint check (runs on demand, too late) |
+| A project overview is the current state (about 8 status bullets); dated entries go to `projects/<p>/history.md`. The after-write hook only warns (Claude Code `additionalContext`), it never rewrites the note | "Add a dated bullet" plus a 300-line split rule nobody checked turned a real overview into a 296-line diary in two weeks; a hook warning reaches the AI at the moment it writes, so the user never has to notice | A hard cap enforced by the hook (would change the note after the AI wrote it); only a lint check (runs on demand, too late) |
+| A project overview is an entry page: a `## Pages` map with what each page holds and when to open it. Subjects live in `projects/<p>/topics/`. Limit 80 lines or 6,000 characters; the hook also reports pages the map doesn't link | With only a diary page to move things to, research, costs and folder layouts still piled up in the overview, and a line limit missed paragraph-long bullets (a real one had 103 lines but 13.6K characters). Reading the map plus one page costs less than reading everything | A generated page list (can't say *when* to open a page, and hooks never modify notes); a per-project `concepts/` as in the Obsidian kit (same name as the vault-wide folder); linking every decision and session (the map would grow again) |
 | Importing what other AI apps know is its own skill, `brain-import`, with a quick paste mode and a guided mode | Clear trigger phrases; pasted answers reuse the ingest flow (`raw/` file + one `sources/` import page), so provenance and lint work unchanged | Folding it into `brain-onboard` (hard to trigger, too long); a separate import folder |
 | YouTube support is a Claude-only skill (`brain-youtube`) plus an optional `brain.py transcript` command that shells out to `yt-dlp`; the URL is reduced to its video id first | The user's work machine uses Copilot and may not install third-party tools; the runtime stays stdlib-only and the command just reports "install yt-dlp" when it is missing. Caption-only for now; `-orig` tracks are preferred so dubbed videos give what was said | A pip dependency (`youtube-transcript-api`); a Whisper audio fallback (heavy, needs ffmpeg) |
 | Skills can be limited to some tools with `adapters: [...]` in `SKILL.md` frontmatter (stripped on install) | Keeps tool gating in the generic core with one line, no adapter code per skill | Per-adapter skill lists |
@@ -74,11 +75,11 @@ inbox/                    quick captures
 raw/                      originals, read-only
 sources/                  one summary per document or URL
 concepts/ entities/ people/   cross-project knowledge
-projects/<project>/       overview.md, architecture.md, decisions/, design/, sessions/
+projects/<project>/       overview.md (entry page), topics/, history.md, architecture.md, decisions/, design/, sessions/
 areas/                    life areas (health, finance, career, home, learning)
 me/                       profile.md, preferences.md (## Rules is injected each session)
 archive/                  stale pages, never deleted
-_templates/               11 note types
+_templates/               13 note types
 ```
 
 Frontmatter: `type, created, updated, status, summary, tags, aliases, source, visibility` (+ `project`, `deprecated_by`).
@@ -153,3 +154,8 @@ or simply: *"check for second-brain updates"*, which uses the installed `brain-u
 2. Overview = current state; new `history` note type (`projects/<p>/history.md`) for the diary. Rules updated in the `brain` skill, `save.md`, `brain-scribe` and the vault rules; project template gained `## Next steps`.
 3. `after_write` now reports pages over their limit (overview 120 lines, other notes 300, history exempt); the Claude Code hook passes it to the AI as `additionalContext`.
 
+### 2026-12-23: overview becomes an entry page (unreleased)
+1. Overviews still grew after the 2026-12-19 change: subject knowledge had no page type, and the 120-line limit missed long bullets.
+2. Took the thin entry page from claude-obsidian-kit: new `topic` note type (`projects/<p>/topics/`), a `## Pages` map in the project template, and a routing table in `save.md`.
+3. `after_write` now limits overviews to 80 lines or 6,000 characters and reports project pages the overview doesn't link (`unlinked`).
+4. Existing vaults keep their own `_templates/project.md` (user files are created once), so the save rules say to add `## Pages` when it is missing.

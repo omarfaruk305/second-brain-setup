@@ -51,7 +51,7 @@ Follow the INGEST flow of the `brain` skill (`ingest.md`), with these specifics:
    Fill `author:` (channel) and `published:` in the frontmatter. Fill `## Key takeaways`, `## Summary` and `## Notable details`, with timestamps linked as `https://youtu.be/<id>?t=<seconds>`. Add a `## Action points` section (with `- [ ]` items) above `## Where this is used`. Mention `raw/youtube-<id>.md` under `## Related`.
 3. **Spread the knowledge:**
    - Lasting ideas go into `concepts/` or `entities/`, searching first and updating before creating.
-   - Actions for a project go into that project's `overview.md` (an open items or next steps list), linking back to the source page.
+   - Actions for a project go into that project's `overview.md` under `## Next steps`, linking back to the source page.
    - Personal actions go into the matching `areas/` page, or stay on the source page if there is none.
 4. **English notes.** If the video is in another language, keep short quotes in the original and add key original-language terms to `aliases:`.
 5. Refresh: `{{BRAIN}} after-write raw/youtube-<id>.md sources/<slug>.md <other pages>`.

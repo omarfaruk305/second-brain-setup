@@ -12,7 +12,7 @@ This folder is a personal knowledge vault managed with second-brain-setup ({{VER
 | `concepts/` | Ideas, patterns, how-tos, learnings that are reusable across projects |
 | `entities/` | Tools, services, products, libraries, organizations |
 | `people/` | One page per person |
-| `projects/<project>/` | `overview.md` (current state, under ~120 lines), `history.md` (dated diary), `architecture.md`, `decisions/`, `design/`, `sessions/` |
+| `projects/<project>/` | `overview.md` (entry page: current state + map of the other pages, under ~80 lines), `topics/` (one subject per page), `history.md` (dated diary), `architecture.md`, `decisions/`, `design/`, `sessions/` |
 | `areas/` | Ongoing life areas: health, finance, career, home, learning |
 | `me/` | `profile.md` (about me) and `preferences.md` (standing rules + preferences) |
 | `archive/` | Stale pages. Pages are moved here, never deleted |

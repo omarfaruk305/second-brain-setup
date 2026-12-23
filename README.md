@@ -193,7 +193,8 @@ sources/                one summary page per document or URL
 concepts/               reusable ideas, patterns, how-tos, lessons
 entities/               tools, services, products, libraries, organizations
 people/                 one page per person (stated vs inferred facts)
-projects/<project>/     overview.md (current state, <~120 lines), history.md (dated diary),
+projects/<project>/     overview.md (entry page: current state + map of the other pages, <~80 lines),
+                        topics/ (one subject per page), history.md (dated diary),
                         architecture.md, decisions/, design/, sessions/
 areas/                  life areas: health, finance, career, home, learning...
 me/                     profile.md, preferences.md (## Rules = standing rules)
@@ -204,7 +205,7 @@ _templates/             one template per note type - edit them to taste
 **Frontmatter (every note):**
 
 ```yaml
-type: concept            # concept|entity|person|source|area|note|project|architecture|decision|design|session
+type: concept            # concept|entity|person|source|area|note|project|architecture|decision|design|session|history|topic
 created: 2026-11-29
 updated: 2026-11-29
 status: active           # active|draft|deprecated|archived
