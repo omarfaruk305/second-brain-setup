@@ -57,7 +57,7 @@ Or ask your AI: *"check for second-brain updates"*. That runs the `brain-update`
   - **Hooks:** a small, budgeted session-start context (including standing rules).
   - **YouTube capture** (from `yakala`'s YouTube path) → `brain-youtube` + `brain.py transcript`. Ported: the caption tier only (yt-dlp, preferring the original-language track over dubs). Not ported: the Defuddle chaptered transcript and the Whisper audio fallback.
   - **Video notebook** (from `extras/video-motoru`, v3.38.0) → `brain-video`. Ported: read the notebook before the work, dated lessons with the user's words, approval as a lesson, `[keep]` on repetition, a rewritten style summary, reuse before making. Changed: three topic pages per project instead of a seven-file folder. Not ported: HyperFrames, the asset-library and repo-import guides.
-  - **Delete gate** (idea from `extras/silme-kapisi`, v3.38.0) → `shell_guard.py`, written from scratch. Changed: it makes Claude Code ask the user instead of asking the AI to quote the user's sentence. Not ported: SQL, PowerShell and systemctl checks.
+  - **Delete gate** (idea from `extras/silme-kapisi`, v3.38.0) → `shell_guard.py`, written from scratch. Changed: it makes the tool (Claude Code or Copilot) ask the user instead of asking the AI to quote the user's sentence. Not ported: SQL and systemctl checks.
   - **Parked ideas** (from v3.34.0) → step 5 of `save.md`.
   - **Installer safety:**
     - a managed-file hash manifest

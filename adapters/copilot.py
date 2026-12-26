@@ -66,6 +66,14 @@ def hooks_json(ctx: dict) -> str:
             "postToolUse": [entry("after-write")],
         },
     }
+    if ctx.get("GUARD"):
+        # Copilot denies the tool call when a preToolUse hook fails, so a missing Python would
+        # block every command. Always exit 0: a broken gate falls back to normal permissions.
+        gate = entry("guard")
+        gate["matcher"] = "bash|powershell"
+        gate["bash"] += " || exit 0"
+        gate["powershell"] += "; exit 0"
+        data["hooks"]["preToolUse"] = [gate]
     return json.dumps(data, indent=2) + "\n"
 
 

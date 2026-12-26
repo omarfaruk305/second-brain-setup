@@ -396,7 +396,7 @@ footer { padding-block: 48px 64px; color: var(--muted); font-size: 0.85rem; }
       </div>
       <div class="q">
         <label class="toggle"><input type="checkbox" id="c-guard"><span class="q-label">Delete gate</span></label>
-        <span class="q-help" id="c-guard-help">Claude Code only. Before a command that deletes work (rm, git reset --hard, a forced push), you get a yes/no question. Free.</span>
+        <span class="q-help" id="c-guard-help">Before a command that deletes work (rm, git reset --hard, a forced push), you get a yes/no question. Free.</span>
       </div>
       <div class="q">
         <label class="toggle"><input type="checkbox" id="c-git" checked><span class="q-label">Vault history with git</span></label>
@@ -858,14 +858,14 @@ const SCENARIOS = [
   ]
 },
 {
-  id: "guard", name: "The delete gate", hint: "optional, Claude Code only",
+  id: "guard", name: "The delete gate", hint: "optional",
   steps: [
     { t: "The AI is about to delete something", nodes: ["ai", "hook", "runtime"], edges: ["ai-hook", "hook-runtime"], cost: "free",
-      b: "Only if you turned the gate on. Claude Code shows each shell command to the script before running it.",
+      b: "Only if you turned the gate on. Claude Code or Copilot shows each shell command to the script before running it.",
       label: "JSON sent to: brain.py hook guard",
       code: "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": { \"command\": \"rm -rf photos/old\" }\n}" },
     { t: "You decide", nodes: ["runtime", "hook", "ai", "you"], edges: ["hook-runtime", "ai-hook", "you-ai"], cost: "free",
-      b: "The script answers \"ask\", so Claude Code shows a yes/no prompt. Temp folders, dry runs and text that only mentions a command pass without a question. Deletes hidden inside a script are not seen.",
+      b: "The script answers \"ask\", so your AI tool shows a yes/no prompt. Temp folders, dry runs and text that only mentions a command pass without a question. Deletes hidden inside a script are not seen.",
       label: "Prompt",
       code: "second-brain delete gate: rm deletes for good: photos/old. Run it?\n  > Yes\n    No" }
   ]
@@ -1054,11 +1054,10 @@ function cfgRender() {
     : !hooks ? "Needs automatic upkeep (hooks) turned on."
     : "Claude Code only. After 8 of your prompts, then at most every 15, the AI checks whether anything is worth saving. One short extra reply each time.";
   const guardBox = $("c-guard");
-  guardBox.disabled = !claude || !hooks;
+  guardBox.disabled = !hooks;
   if (guardBox.disabled) guardBox.checked = false;
-  $("c-guard-help").textContent = !claude ? "Claude Code only, so it is not available with Copilot alone."
-    : !hooks ? "Needs automatic upkeep (hooks) turned on."
-    : "Claude Code only. Before a command that deletes work (rm, git reset --hard, a forced push), you get a yes/no question. Free.";
+  $("c-guard-help").textContent = !hooks ? "Needs automatic upkeep (hooks) turned on."
+    : "Before a command that deletes work (rm, git reset --hard, a forced push), you get a yes/no question. Free.";
   const nudge = nudgeBox.checked, guard = guardBox.checked, git = $("c-git").checked;
 
   const groups = [];
@@ -1086,7 +1085,7 @@ function cfgRender() {
       ["skills/ (the same, without brain-youtube and brain-video)", "managed"],
       ["agents/brain-scribe.agent.md, brain-archivist.agent.md", "managed"]
     ];
-    if (hooks) c.push(["hooks/second-brain.json (session start + after-write)", "managed"]);
+    if (hooks) c.push(["hooks/second-brain.json (session start + after-write" + (guard ? " + delete gate" : "") + ")", "managed"]);
     groups.push(["~/.copilot/", c]);
   }
   const out = $("c-out");

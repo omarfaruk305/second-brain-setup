@@ -91,6 +91,13 @@ QUIET = [
     "git rm --cached a.py",
 ]
 
+PS_ASKS = ["Remove-Item notes.md", "rm -Recurse -Force build", "del C:\\work\\a.txt",
+           "Get-ChildItem *.log | Remove-Item", "gci | % { ri $_ }", "git reset --hard",
+           "git.exe push --force", "cmd /c del a.txt", "Clear-Content a.txt",
+           "if ($x) { rd old }", "echo $(Remove-Item x)"]
+PS_QUIET = ["Get-ChildItem", "Remove-Item a.txt -WhatIf", "git commit -m 'del old; rm x'",
+            "Write-Output \"Remove-Item x\"", "Remove-Item src\\__pycache__ -Recurse", "git status"]
+
 
 class GuardTest(unittest.TestCase):
     def test_asks_before_deletes(self):
@@ -112,11 +119,30 @@ class GuardTest(unittest.TestCase):
         for command in ("echo 'open", 'echo "open $(', "rm 'x", "cat <<EOF", "echo \\", "`", "<<"):
             shell_guard.check(command)
 
-    def run_hook(self, payload: dict) -> str:
+    def test_powershell(self):
+        for command in PS_ASKS:
+            with self.subTest(command=command):
+                self.assertIsNotNone(shell_guard.check_powershell(command, "C:\\work"))
+        for command in PS_QUIET:
+            with self.subTest(command=command):
+                self.assertIsNone(shell_guard.check_powershell(command, "C:\\work"))
+
+    def test_copilot_payload_and_answer(self):
+        args = {"command": "rm notes.md"}
+        for tool_args in (args, json.dumps(args)):
+            for tool in ("bash", "powershell"):
+                res = json.loads(self.run_hook({"toolName": tool, "toolArgs": tool_args, "cwd": "/x"},
+                                               "copilot"))
+                self.assertEqual(res["permissionDecision"], "ask")
+                self.assertNotIn("hookSpecificOutput", res)
+        self.assertEqual(self.run_hook({"toolName": "view", "toolArgs": args}, "copilot"), "")
+        self.assertEqual(self.run_hook({"toolName": "bash", "toolArgs": "not json"}, "copilot"), "")
+
+    def run_hook(self, payload: dict, tool: str = "claude") -> str:
         out = io.StringIO()
         with mock.patch.object(sys, "stdin", io.StringIO(json.dumps(payload))), \
                 contextlib.redirect_stdout(out):
-            self.assertEqual(brain.main(["hook", "guard", "--tool", "claude"]), 0)
+            self.assertEqual(brain.main(["hook", "guard", "--tool", tool]), 0)
         return out.getvalue()
 
     def test_hook_asks_the_user(self):

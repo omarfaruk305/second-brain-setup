@@ -876,11 +876,13 @@ def cmd_hook(args) -> int:
             import shell_guard
             reason = shell_guard.check_payload(payload)
             if reason:
-                print(json.dumps({"hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
+                answer = {
                     "permissionDecision": "ask",
                     "permissionDecisionReason": f"second-brain delete gate: {reason}. Run it?",
-                }}))
+                }
+                if args.tool != "copilot":  # Copilot reads these fields at the top level
+                    answer = {"hookSpecificOutput": {"hookEventName": "PreToolUse", **answer}}
+                print(json.dumps(answer))
             return 0
         vault = resolve_vault(args.vault)
         cwd = payload.get("cwd") if isinstance(payload, dict) else None

@@ -333,14 +333,15 @@ def do_install(args, home: Path, brain_home: Path) -> int:
         print("Note: the save reminder needs hooks; it stays off.")
         nudge_on = False
 
-    # optional delete gate (Claude Code PreToolUse hook; needs hooks)
+    # optional delete gate (pre-tool hook in both tools; needs hooks)
     if args.guard is not None:
         guard_on = args.guard
     elif "guard" in old_config:
         guard_on = bool(old_config["guard"])
-    elif interactive and hooks_on and "claude" in tools:
-        print("\nOptional delete gate (Claude Code only): before a shell command that deletes work")
-        print("(rm, git reset --hard, forced push...), Claude Code asks you yes or no. Zero tokens.")
+    elif hooks_on and not args.yes and sys.stdin.isatty():
+        # Also asked on --update: installs from before this feature have no saved answer.
+        print("\nOptional delete gate: before a shell command that deletes work (rm, git reset")
+        print("--hard, forced push...), your AI tool asks you yes or no. Zero tokens.")
         guard_on = ask_yes("Enable the delete gate?", False)
     else:
         guard_on = False
@@ -442,7 +443,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--nudge", action=argparse.BooleanOptionalAction, default=None,
                    help="Claude Code save reminder every ~15 prompts (default: off; needs hooks)")
     p.add_argument("--guard", action=argparse.BooleanOptionalAction, default=None,
-                   help="Claude Code delete gate: ask before rm, git reset --hard... "
+                   help="delete gate: ask before rm, git reset --hard... "
                         "(default: off; needs hooks)")
     p.add_argument("--git", action=argparse.BooleanOptionalAction, default=None,
                    help="git init a NEW vault (default: on)")

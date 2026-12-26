@@ -1,8 +1,9 @@
 """shell_guard.py - spot shell commands that delete work (Python standard library only).
 
-Used by the optional delete gate: `brain.py hook guard` (Claude Code PreToolUse hook).
-When `check()` returns a reason, the hook answers "ask", so Claude Code shows the user a
-yes/no prompt before the command runs. Nothing is ever blocked for good.
+Used by the optional delete gate: `brain.py hook guard`, a pre-tool hook in Claude Code and
+GitHub Copilot. When a check returns a reason, the hook answers "ask", so the tool shows the
+user a yes/no prompt before the command runs. `check()` reads bash, `check_powershell()`
+reads PowerShell (Copilot on Windows).
 
 This catches carelessness, not bad intent. It reads the command line only: a delete inside
 a script, `python -c` or an MCP tool is not seen.
@@ -10,6 +11,7 @@ a script, `python -c` or an MCP tool is not seen.
 
 from __future__ import annotations
 
+import json
 import os
 import posixpath
 import re
@@ -28,6 +30,7 @@ WRAPPER_SUBCOMMANDS = {"rtk": {"bypass", "proxy"}}
 SSH_VALUE_OPTIONS = {"-p", "-i", "-l", "-o", "-F", "-J", "-L", "-R", "-D", "-b", "-c", "-E", "-W"}
 GIT_VALUE_OPTIONS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace"}
 DELETERS = {"rm", "shred", "unlink", "srm"}
+PS_DELETERS = {"remove-item", "rm", "ri", "del", "erase", "rd", "rmdir", "clear-content"}
 SAFE_NAMES = {"__pycache__", ".DS_Store"}  # always regenerated
 MAX_DEPTH = 5
 ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\+?=")
@@ -317,6 +320,8 @@ def _check_words(words: list[str], cwd: str | None, depth: int) -> str | None:
             if re.fullmatch(r"-[a-z]*c[a-z]*", a):
                 return check(args[i + 1], None, depth + 1)
         return None
+    if program in ("pwsh", "powershell") and args:
+        return check_powershell(args[-1], None, depth + 1)
     if program == "eval":
         return check(" ".join(args), None, depth + 1)
     if program == "ssh":
@@ -344,13 +349,60 @@ def check(command: str, cwd: str | None = None, depth: int = 0) -> str | None:
     return None
 
 
-def check_payload(payload: dict) -> str | None:
-    """The same, for a Claude Code PreToolUse payload."""
-    if not isinstance(payload, dict) or payload.get("tool_name") != "Bash":
+def check_powershell(command: str, cwd: str | None = None, depth: int = 0) -> str | None:
+    """The same for PowerShell. Paths are compared with forward slashes."""
+    if not command.strip() or depth > MAX_DEPTH:
         return None
-    tool_input = payload.get("tool_input")
+    # Reuse the bash splitter: no backslash escapes, backtick is the escape, { } hold commands.
+    text = command.replace("\\", "/").replace("`\r\n", " ").replace("`\n", " ").replace("`", "")
+    commands, nested = split_commands(text.replace("{", ";").replace("}", ";"))
+    for words in commands:
+        head = re.sub(r"\.exe$", "", posixpath.basename(words[0]).lower())
+        args = words[1:]
+        if head in PS_DELETERS:
+            if any(a.lower() in ("-whatif", "-wi") for a in args):
+                continue
+            targets = [a for a in args if not a.startswith("-")]
+            if not targets:
+                return f"{head} deletes every item the pipe hands it"
+            if not all(_disposable(t, cwd) for t in targets):
+                return f"{head} deletes for good: {', '.join(targets[:3])}"
+            continue
+        if head == "cmd":
+            reason = check_powershell(" ".join(args[1:]), None, depth + 1)
+        else:
+            reason = _check_words([head, *args], cwd, depth)
+        if reason:
+            return reason
+    for body in nested:
+        reason = check_powershell(body, cwd, depth + 1)
+        if reason:
+            return reason
+    return None
+
+
+def check_payload(payload: dict) -> str | None:
+    """The same, for a pre-tool hook payload.
+
+    Claude Code sends tool_name "Bash" and tool_input. Copilot sends toolName "bash" or
+    "powershell" and toolArgs, which may be an object or a JSON string.
+    """
+    if not isinstance(payload, dict):
+        return None
+    tool = payload.get("tool_name") or payload.get("toolName")
+    tool_input = payload.get("tool_input", payload.get("toolArgs"))
+    if isinstance(tool_input, str):
+        try:
+            tool_input = json.loads(tool_input)
+        except ValueError:
+            return None
     command = tool_input.get("command") if isinstance(tool_input, dict) else None
     if not isinstance(command, str):
         return None
     cwd = payload.get("cwd")
-    return check(command, cwd if isinstance(cwd, str) else None)
+    cwd = cwd if isinstance(cwd, str) else None
+    if tool in ("Bash", "bash"):
+        return check(command, cwd)
+    if tool == "powershell":
+        return check_powershell(command, cwd)
+    return None

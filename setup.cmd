@@ -83,7 +83,7 @@ set "HOOKS=%REPLY_YES%"
 set "NUDGE=no"
 set "GUARD=no"
 if "%HOOKS%"=="no" goto :ask_git
-if "%TOOLS%"=="copilot" goto :ask_git
+if "%TOOLS%"=="copilot" goto :ask_guard
 echo.
 echo   [Save reminder]  - Claude Code only
 echo   In long sessions the AI may forget to save useful things by itself.
@@ -92,8 +92,10 @@ echo   every 15 - to check if anything is worth saving. Costs one short extra AI
 echo   reply each time. Short sessions never see it.
 call :ask_yes "Turn on the save reminder?" n
 set "NUDGE=%REPLY_YES%"
+
+:ask_guard
 echo.
-echo   [Delete gate]  - Claude Code only
+echo   [Delete gate]
 echo   Before the AI runs a command that deletes work - rm, git reset --hard, a
 echo   forced push - you get a yes/no question. Costs zero AI tokens.
 call :ask_yes "Turn on the delete gate?" n

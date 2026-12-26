@@ -18,6 +18,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
@@ -292,10 +293,30 @@ class InstallTest(unittest.TestCase):
         gate = self.our_hooks(self.settings_data(), "PreToolUse")
         self.assertEqual(len(gate), 1)
         self.assertIn("hook guard", gate[0]["command"])
+        copilot = self.home / ".copilot" / "hooks" / "second-brain.json"
+        entry = json.loads(copilot.read_text(encoding="utf-8"))["hooks"]["preToolUse"][0]
+        self.assertEqual(entry["matcher"], "bash|powershell")
+        self.assertTrue(entry["bash"].endswith("|| exit 0"))  # a broken gate must not block work
+        self.assertTrue(entry["powershell"].endswith("; exit 0"))
         self.assertEqual(self.run_install("--update", vault=False), 0)  # remembered
         self.assertEqual(len(self.our_hooks(self.settings_data(), "PreToolUse")), 1)
         self.assertEqual(self.run_install("--update", "--no-guard", vault=False), 0)
         self.assertNotIn("PreToolUse", self.settings_data()["hooks"])
+        self.assertNotIn("preToolUse", copilot.read_text(encoding="utf-8"))
+
+    def test_update_asks_about_the_delete_gate_once(self):
+        self.run_install()
+        config = self.home / ".second-brain" / "config.json"
+        cfg = json.loads(config.read_text(encoding="utf-8"))
+        del cfg["guard"]  # an install from before the delete gate existed
+        config.write_text(json.dumps(cfg), encoding="utf-8")
+        with mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: True)), \
+                mock.patch("builtins.input", return_value="y") as asked, \
+                contextlib.redirect_stdout(io.StringIO()):
+            for _ in range(2):
+                self.assertEqual(install.main(["--home", str(self.home), "--update"]), 0)
+        self.assertEqual(asked.call_count, 1)
+        self.assertEqual(len(self.our_hooks(self.settings_data(), "PreToolUse")), 1)
 
     def test_delete_gate_needs_hooks(self):
         self.run_install("--guard", "--no-hooks")

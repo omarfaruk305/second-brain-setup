@@ -123,9 +123,9 @@ if [ "$HOOKS" = "yes" ] && [ "$TOOLS" != "copilot" ]; then
 fi
 
 GUARD=no
-if [ "$HOOKS" = "yes" ] && [ "$TOOLS" != "copilot" ]; then
+if [ "$HOOKS" = "yes" ]; then
   echo
-  echo "  [Delete gate]  (Claude Code only)"
+  echo "  [Delete gate]"
   echo "  Before the AI runs a command that deletes work (rm, git reset --hard, a"
   echo "  forced push...), you get a yes/no question. Costs zero AI tokens."
   ask_yes "Turn on the delete gate?" n

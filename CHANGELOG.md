@@ -3,7 +3,7 @@
 ## Unreleased
 
 - **Video notebook** (Claude Code only): new `brain-video` skill. Before a video it reads the project's `topics/video-style.md`, `video-scenes.md` and `video-references.md`; feedback goes back in as dated lessons in the same turn. It works with the engine the project already has and installs nothing.
-- **Delete gate** (optional, Claude Code only, off by default): `--guard` adds a `PreToolUse` hook (`brain.py hook guard`, new runtime file `shell_guard.py`). Shell commands that delete work, such as `rm`, `git reset --hard` or a forced push, make Claude Code ask you yes or no first.
+- **Delete gate** (optional, off by default): `--guard` adds a pre-tool hook to Claude Code and GitHub Copilot (`brain.py hook guard`, new runtime file `shell_guard.py`). Shell commands that delete work, such as `rm`, `git reset --hard` or a forced push, make the tool ask you yes or no first. PowerShell deletes are covered for Copilot on Windows. An update asks once whether you want it.
 - **Parked ideas:** "I'll use this later" goes into one `concepts/ideas-for-<topic>.md` note per topic, and the AI searches those notes before creative work.
 - **Subagents only when worth it:** the `brain` skill uses `brain-archivist` and `brain-scribe` only for work large enough to repay loading a new context; the user's own thresholds come first.
 - **Todo:** `brain.py todo` skips a project's `history.md`, so checklists moved there no longer show up twice.
