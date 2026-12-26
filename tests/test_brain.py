@@ -370,6 +370,13 @@ class BrainTest(unittest.TestCase):
         self.assertEqual(text.splitlines()[0], "5 open item(s) in 3 note(s)")
         self.assertIn("  [ ] ship v2   (projects/my-app/overview.md:7)", text)
 
+    def test_todo_skips_project_history(self):
+        project = self.vault / "projects" / "my-app"
+        project.mkdir(parents=True, exist_ok=True)
+        (project / "history.md").write_text("# History\n- [ ] old copy\n", encoding="utf-8")
+        (project / "overview.md").write_text("# My app\n- [ ] live item\n", encoding="utf-8")
+        self.assertEqual([it["text"] for it in brain.open_items(self.vault)["items"]], ["live item"])
+
     def test_todo_empty_vault(self):
         self.assertEqual(brain.format_todo(brain.open_items(self.vault)), "No open items.")
 

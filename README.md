@@ -21,9 +21,14 @@ A setup repo that connects your AI coding tools (**Claude Code** and/or **GitHub
    │              ── SEARCH ─ brain-archivist (own context) ──► short cited answer
    │              ── INGEST ── raw/ → sources/ → concepts/ entities/ projects/
    │              ── HOW-TO ── a workflow that worked ──► concepts/how-to-<task> (searched before the next run)
+   │              ── PARK ──── "I'll use this later" ──► concepts/ideas-for-<topic> (searched before creative work)
    │              ── TODO ──── brain.py todo (0 tokens) ──► open - [ ] items by project/area ──► AI ranks them
    │
    ├─ brain-youtube (Claude Code only) ── brain.py transcript (yt-dlp) ──► summary + action points ──► INGEST on OK
+   │
+   ├─ brain-video (Claude Code only) ── reads the video notebook (style, lessons, scenes) ──► video in your engine ──► lessons back
+   │
+   ├─ delete gate (optional, Claude Code only, 0 tokens) ── rm, git reset --hard... ──► asks you yes/no
    │
    └─ after-write hook (0 tokens) ──► regenerates index.md, appends log.md;
                                       warns the AI when a page is over its length limit
@@ -82,6 +87,7 @@ The questions:
 | AI tool: Claude Code, Copilot, or both | picked from what it finds in `~/.claude` / `~/.copilot` |
 | **Automatic upkeep** (hooks): keeps `index.md`/`log.md` fresh and gives each session a short pointer to the vault. Zero AI tokens. | on |
 | **Save reminder** (Claude Code only, see [below](#save-reminder-optional)) | off |
+| **Delete gate** (Claude Code only, see [below](#delete-gate-optional)) | off |
 | **Vault history with git**: local only, new vaults only | on |
 
 The scripts only collect answers. They call `install.py`, which does the work and which you can also run directly:
@@ -109,7 +115,7 @@ Then **start a new session** of your AI tool (in any folder) and try:
 
 | Where | What | Ownership |
 |---|---|---|
-| `~/.second-brain/bin/` | `brain.py`, `vault_lint.py` (runtime) | managed |
+| `~/.second-brain/bin/` | `brain.py`, `vault_lint.py`, `shell_guard.py` (runtime) | managed |
 | `~/.second-brain/config.json` | vault path, tools, hooks, python, setup repo path | installer |
 | `~/.second-brain/manifest.json` | sha256 of every managed file, blocks, settings entries | installer |
 | `<vault>/` | created from `vault-template/` **only if missing or empty** | **yours** |
@@ -120,16 +126,16 @@ Then **start a new session** of your AI tool (in any folder) and try:
 | Where | What | Ownership |
 |---|---|---|
 | `~/.claude/CLAUDE.md` | always-on instructions, between markers | block managed, rest yours |
-| `~/.claude/skills/brain*/` | 7 skills (incl. `brain-youtube`) | managed |
+| `~/.claude/skills/brain*/` | 8 skills (incl. `brain-youtube` and `brain-video`) | managed |
 | `~/.claude/agents/brain-*.md` | 2 agents | managed |
-| `~/.claude/settings.json` | 2 hooks (3 with the save reminder); `additionalDirectories` + `Read/Edit` allow rules for the vault; `Bash` allow rules for the `brain.py` subcommands `search`, `new`, `after-write`, `context`, `reindex`, `lint`, `doctor`, `todo` (`upstream` and `--vault` overrides still ask) | our entries only, JSON-merged, backup first |
+| `~/.claude/settings.json` | 2 hooks, plus one each for the save reminder and the delete gate; `additionalDirectories` + `Read/Edit` allow rules for the vault; `Bash` allow rules for the `brain.py` subcommands `search`, `new`, `after-write`, `context`, `reindex`, `lint`, `doctor`, `todo` (`upstream` and `--vault` overrides still ask) | our entries only, JSON-merged, backup first |
 
 **GitHub Copilot:**
 
 | Where | What | Ownership |
 |---|---|---|
 | `~/.copilot/copilot-instructions.md` | always-on instructions, between markers | block managed, rest yours |
-| `~/.copilot/skills/brain*/` | the same skills except `brain-youtube` (Claude Code only, via `adapters: [claude]` in its frontmatter) | managed |
+| `~/.copilot/skills/brain*/` | the same skills except `brain-youtube` and `brain-video` (Claude Code only, via `adapters: [claude]` in their frontmatter) | managed |
 | `~/.copilot/agents/brain-*.agent.md` | the same 2 agents | managed |
 | `~/.copilot/hooks/second-brain.json` | 2 hooks | managed |
 
@@ -146,7 +152,7 @@ You mostly just talk. Examples:
 |---|---|
 | "save this", "remember that..." (any language) | `brain` skill → note saved in English → one-line confirmation |
 | "we'll go with Postgres because..." (in a project) | saved as `projects/<repo>/decisions/<date>-...` on the AI's own judgment |
-| "don't do X again" | a rule in `me/preferences.md`, injected into every future session |
+| "always do X" / "never do X" (or the same correction twice) | a rule in `me/preferences.md`, injected into every future session |
 | "what did we decide about auth in my-app?" | `brain-archivist` searches and answers with citations |
 | "ingest this PDF" / "file this article: <url>" | raw → `sources/` summary → knowledge pages |
 | "don't save anything this session" | nothing is saved |
@@ -157,6 +163,8 @@ You mostly just talk. Examples:
 | "check for second-brain updates" | `brain-update` |
 | "what should I do today?" / "what's open?" | `brain` TODO: `brain.py todo` lists every open `- [ ]` item, then the AI ranks them |
 | "summarize this YouTube video: <link>" | `brain-youtube` (Claude Code only, needs `brew install yt-dlp`): transcript, summary, action points, then the vault on OK |
+| "make a promo video for..." / "learn from this video" | `brain-video` (Claude Code only): reads the project's video notebook, works in the engine you already use, writes your feedback back as lessons |
+| "nice idea, I'll use it later" | parked in `concepts/ideas-for-<topic>`, and offered when that kind of work starts |
 
 ## Save reminder (optional)
 
@@ -181,6 +189,21 @@ It needs hooks on. It is **Claude Code only**, because Copilot hooks cannot make
 
 To change the numbers, edit `NUDGE_FIRST` / `NUDGE_EVERY` in `runtime/brain.py` and run `install.py --update`.
 
+## Delete gate (optional)
+
+"Ask before deleting" as a written rule can be forgotten in a long session. The delete gate turns it into a real question: a Claude Code `PreToolUse` hook reads each shell command, and if the command deletes work, Claude Code shows you a yes/no prompt first. It costs no tokens.
+
+**It asks for:** `rm`, `shred`, `find -delete`, `xargs rm`, `rsync --delete`, and in git `reset --hard`, `clean -f`, forced push, deleting a remote branch, `branch -D`, `checkout -- <file>`, `restore`, `stash drop`. Also when they sit behind `sudo`, `bash -c`, `ssh` or `$(...)`.
+
+**It stays quiet for:** paths inside `/tmp` and your own temp folder, `__pycache__`, dry runs, and text that only mentions a command, like a commit message.
+
+```bash
+python3 install.py --update --guard       # on
+python3 install.py --update --no-guard    # off
+```
+
+**Limits:** it catches carelessness, not bad intent. It does not see deletes inside a script, `python -c` or an MCP tool. If the hook itself fails, the command goes through the normal permission rules. When nobody can answer (`claude -p`), Claude Code denies the command. Needs hooks on; Claude Code only.
+
 ## Vault structure
 
 ```
@@ -190,7 +213,7 @@ log.md                  append-only activity log (written by the hook)
 inbox/                  quick captures, sorted later
 raw/                    original documents - immutable
 sources/                one summary page per document or URL
-concepts/               reusable ideas, patterns, how-tos, lessons
+concepts/               reusable ideas, patterns, how-tos, lessons, parked ideas (ideas-for-<topic>)
 entities/               tools, services, products, libraries, organizations
 people/                 one page per person (stated vs inferred facts)
 projects/<project>/     overview.md (entry page: current state + map of the other pages, <~80 lines),
@@ -276,9 +299,9 @@ install.py            installer / updater / uninstaller (stdlib only)
 adapters/             common.py (ownership + rendering), claude.py, copilot.py
 core/instructions.md  always-on bridge text
 core/vault-rules.md   rules block for the vault's AGENTS.md
-core/skills/          brain (SKILL + save/search/ingest), brain-import, brain-review, brain-doctor, brain-update, brain-onboard, brain-youtube (Claude Code only)
+core/skills/          brain (SKILL + save/search/ingest), brain-import, brain-review, brain-doctor, brain-update, brain-onboard, brain-youtube and brain-video (Claude Code only)
 core/agents/          brain-scribe, brain-archivist (neutral format, rendered per tool)
-runtime/              brain.py, vault_lint.py
+runtime/              brain.py, vault_lint.py, shell_guard.py (delete gate)
 vault-template/       the starting vault
 tests/                unittest suite (temp HOME only)
 docs/                 tutorial.html (interactive), DESIGN.md (requirements, decisions, session log)

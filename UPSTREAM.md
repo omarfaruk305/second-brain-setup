@@ -4,7 +4,7 @@ This setup is our own. Two public repos served as references. They are not depen
 
 | Name | Repo | Last reviewed | Machine-readable |
 |---|---|---|---|
-| `avenox` | https://github.com/avenoxai/avenoxbeyin | `3d21902b` (v3.18.0), 2026-11-29 | `UPSTREAM.json` |
+| `avenox` | https://github.com/avenoxai/avenoxbeyin | `b46f6842` (v3.38.0), 2026-12-26 | `UPSTREAM.json` |
 | `obsidian-kit` | https://github.com/selmakcby/claude-obsidian-kit | `28264013`, 2026-11-29 | `UPSTREAM.json` |
 
 ## Checking for new ideas
@@ -56,6 +56,9 @@ Or ask your AI: *"check for second-brain updates"*. That runs the `brain-update`
     - "pull data" (`veri-cek`): importing what other AI apps know about you → `brain-import`. Ported: the inventory, deep-dive, gap and closing prompts, provenance (raw answers kept, derived notes point to them), a resumable status page, stop rules, and clipboard copy. Changed: answers are stored as `raw/` files plus one `sources/` import page, reusing the ingest flow, and a quick paste mode was added. Not ported: importing chat export archives (`gecmis-import`).
   - **Hooks:** a small, budgeted session-start context (including standing rules).
   - **YouTube capture** (from `yakala`'s YouTube path) → `brain-youtube` + `brain.py transcript`. Ported: the caption tier only (yt-dlp, preferring the original-language track over dubs). Not ported: the Defuddle chaptered transcript and the Whisper audio fallback.
+  - **Video notebook** (from `extras/video-motoru`, v3.38.0) → `brain-video`. Ported: read the notebook before the work, dated lessons with the user's words, approval as a lesson, `[keep]` on repetition, a rewritten style summary, reuse before making. Changed: three topic pages per project instead of a seven-file folder. Not ported: HyperFrames, the asset-library and repo-import guides.
+  - **Delete gate** (idea from `extras/silme-kapisi`, v3.38.0) → `shell_guard.py`, written from scratch. Changed: it makes Claude Code ask the user instead of asking the AI to quote the user's sentence. Not ported: SQL, PowerShell and systemctl checks.
+  - **Parked ideas** (from v3.34.0) → step 5 of `save.md`.
   - **Installer safety:**
     - a managed-file hash manifest
     - marker-delimited blocks in shared files
@@ -69,3 +72,5 @@ Or ask your AI: *"check for second-brain updates"*. That runs the `brain-update`
   - multi-client adapters beyond Claude Code and Copilot
   - capture tools, web UI, remote advisors
   - background `claude -p` summarization (already retired upstream)
+  - reviewed at v3.38.0 and skipped: Rüya (suggestions from past chats), Hivemind (agent-to-agent mail), the usage panel, the long-output cutter, the evidence and excuse checkers, the web-AI bridge, Kulak-göz (sends media to Google or OpenAI)
+  - wanted later: Yakala-style quick capture

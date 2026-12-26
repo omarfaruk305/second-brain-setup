@@ -10,7 +10,7 @@ Non-interactive example:
     python3 install.py --yes --vault ~/second-brain --tools claude,copilot --hooks --git
 
 What it writes (see README.md for details):
-    ~/.second-brain/              runtime (brain.py, vault_lint.py), config.json, manifest.json
+    ~/.second-brain/              runtime (brain.py, vault_lint.py, shell_guard.py), config.json, manifest.json
     <vault>/                      created from vault-template/ only if missing or empty
     Claude Code:  ~/.claude/{CLAUDE.md block, skills/, agents/, settings.json hooks+permissions}
     Copilot:      ~/.copilot/{copilot-instructions.md block, skills/, agents/, hooks/second-brain.json}
@@ -36,7 +36,7 @@ ADAPTERS = {claude.NAME: claude, copilot.NAME: copilot}
 VERSION = (REPO / "VERSION").read_text(encoding="utf-8").strip()
 CORE = REPO / "core"
 TEMPLATE = REPO / "vault-template"
-RUNTIME_FILES = ["brain.py", "vault_lint.py"]
+RUNTIME_FILES = ["brain.py", "vault_lint.py", "shell_guard.py"]
 VAULT_DIRS = ["inbox", "raw", "sources", "concepts", "entities", "people",
               "projects", "areas", "me", "archive", "_templates"]
 
@@ -333,6 +333,21 @@ def do_install(args, home: Path, brain_home: Path) -> int:
         print("Note: the save reminder needs hooks; it stays off.")
         nudge_on = False
 
+    # optional delete gate (Claude Code PreToolUse hook; needs hooks)
+    if args.guard is not None:
+        guard_on = args.guard
+    elif "guard" in old_config:
+        guard_on = bool(old_config["guard"])
+    elif interactive and hooks_on and "claude" in tools:
+        print("\nOptional delete gate (Claude Code only): before a shell command that deletes work")
+        print("(rm, git reset --hard, forced push...), Claude Code asks you yes or no. Zero tokens.")
+        guard_on = ask_yes("Enable the delete gate?", False)
+    else:
+        guard_on = False
+    if guard_on and not hooks_on:
+        print("Note: the delete gate needs hooks; it stays off.")
+        guard_on = False
+
     fresh = vault_is_fresh(vault)
     if args.git is not None:
         git_init = args.git
@@ -351,6 +366,7 @@ def do_install(args, home: Path, brain_home: Path) -> int:
     print(f"  tools:  {labels}")
     print(f"  hooks:  {'on' if hooks_on else 'off'}")
     print(f"  save reminder: {'on' if nudge_on else 'off'}")
+    print(f"  delete gate: {'on' if guard_on else 'off'}")
     print(f"  python: {python}")
     print(f"  runtime: {brain_home}")
     if args.dry_run:
@@ -363,12 +379,14 @@ def do_install(args, home: Path, brain_home: Path) -> int:
     brain_py = install_runtime(inst, brain_home)
     ctx = make_ctx(vault, python, brain_py, hooks_on)
     ctx["NUDGE"] = nudge_on
+    ctx["GUARD"] = guard_on
     write_config(inst, brain_home, {
         "version": VERSION,
         "vault": str(vault),
         "tools": tools,
         "hooks": hooks_on,
         "nudge": nudge_on,
+        "guard": guard_on,
         "python": python,
         "setup_repo": str(REPO),
         "installed_at": old_config.get("installed_at") or datetime.now().isoformat(timespec="seconds"),
@@ -423,6 +441,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="install hooks (default: on)")
     p.add_argument("--nudge", action=argparse.BooleanOptionalAction, default=None,
                    help="Claude Code save reminder every ~15 prompts (default: off; needs hooks)")
+    p.add_argument("--guard", action=argparse.BooleanOptionalAction, default=None,
+                   help="Claude Code delete gate: ask before rm, git reset --hard... "
+                        "(default: off; needs hooks)")
     p.add_argument("--git", action=argparse.BooleanOptionalAction, default=None,
                    help="git init a NEW vault (default: on)")
     p.add_argument("--python", help="python interpreter to use in commands (default: python3)")

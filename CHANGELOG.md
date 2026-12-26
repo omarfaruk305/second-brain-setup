@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Video notebook** (Claude Code only): new `brain-video` skill. Before a video it reads the project's `topics/video-style.md`, `video-scenes.md` and `video-references.md`; feedback goes back in as dated lessons in the same turn. It works with the engine the project already has and installs nothing.
+- **Delete gate** (optional, Claude Code only, off by default): `--guard` adds a `PreToolUse` hook (`brain.py hook guard`, new runtime file `shell_guard.py`). Shell commands that delete work, such as `rm`, `git reset --hard` or a forced push, make Claude Code ask you yes or no first.
+- **Parked ideas:** "I'll use this later" goes into one `concepts/ideas-for-<topic>.md` note per topic, and the AI searches those notes before creative work.
+- **Subagents only when worth it:** the `brain` skill uses `brain-archivist` and `brain-scribe` only for work large enough to repay loading a new context; the user's own thresholds come first.
+- **Todo:** `brain.py todo` skips a project's `history.md`, so checklists moved there no longer show up twice.
+- **Rules from corrections:** a first correction applies to the task at hand only. It becomes a rule when it is repeated and you agree, or when you state it as standing ("always", "never").
 - **Overview as entry page:** a project's `overview.md` is now a map: goal, current status, and a `## Pages` list saying what each page holds and when to open it. Subject knowledge goes to the new `topic` note type, `projects/<project>/topics/<slug>.md` (`brain.py new topic ... --project X`). The save rules route project knowledge to a page first instead of defaulting to the overview.
 - **Tighter overview limit:** 80 lines or 6,000 characters (was 120 lines only, which a few paragraph-long bullets slipped under).
 - **Not-linked warning:** `after-write` and the Claude Code hook now also report a page in `topics/` or `design/`, or directly in the project folder, that the project's overview doesn't link.

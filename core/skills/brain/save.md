@@ -6,9 +6,10 @@
 - The user explicitly asks: "save this", "remember", "note that", "this is useful", in any language.
 - A **decision**, together with its reason ("we chose X because Y").
 - A **preference or fact the user states** about themselves, their work or their life. What the user says directly is not an inference; record it as stated.
-- A **standing correction** of how you work: the user says "always" or "never", or agrees to make it a rule (see step 5). A one-time correction is not saved.
+- A **standing correction** of how you work: the user says "always" or "never", or agrees to make it a rule (see step 6). A one-time correction is not saved.
 - A **non-obvious solution or learning** that would take real effort to rediscover.
 - A **workflow that worked**: a multi-step task that succeeded (setting something up, a release, a report, a fix that took several tries). It becomes a how-to (see step 4).
+- An **idea for later** ("I'll use this someday", "idea for the website"). Park it (see step 5).
 - **People context**: who someone is, their role, and what was agreed with them.
 - **Project status** that matters next time: milestone reached, blocker found, direction changed.
 
@@ -16,7 +17,7 @@
 - Code. It lives in the repo. Save the *decision* or *lesson*, not the code.
 - Transient debugging steps, tool output, logs or transcripts.
 - Greetings, trivia, or things that are obvious or easy to look up.
-- Anything still being explored. If it would change tomorrow, wait until it settles.
+- Anything still being explored. If it would change tomorrow, wait until it settles. (An idea the user wants to keep is parked, step 5.)
 - Duplicates of what the vault already says.
 - Secrets of any kind.
 
@@ -62,7 +63,7 @@ The command prints the new path. Open the file and fill in the template sections
 | `architecture` | A project's system shape. |
 | `design` | UI/UX decisions. |
 | `session` | A meaningful work session: outcomes, lessons, next steps. Never a transcript. Use sparingly. |
-| `concept` | A reusable idea, pattern or lesson. Also a how-to (step 4): title `How to <task>`, tag `how-to`. |
+| `concept` | A reusable idea, pattern or lesson. Also a how-to (step 4): title `How to <task>`, tag `how-to`; and parked ideas (step 5): title `Ideas for <topic>`, tag `ideas`. |
 | `entity` | A tool, service, library or organization. |
 | `person` | A person. Record stated facts under `## Stated` and your guesses under `## Inferred (unconfirmed)`. |
 | `area` | A life area such as `areas/health` or `areas/finance`. Sensitive areas are private by default. |
@@ -91,7 +92,18 @@ A "did it once, now it knows" memory. When a multi-step task has **succeeded** (
 - **Only proven steps.** Don't save a procedure that failed or is still being explored. Save the lesson instead, if there is one.
 - **Reuse:** before starting a task that looks like one done before, search for `how to <task>` and follow the how-to. Afterwards, update its `## Last used` and anything that changed.
 
-## 5. Corrections become rules
+## 5. Ideas are parked by topic
+
+For things the user likes but does not need yet. They are found again when the matching work starts.
+
+- **One note per topic:** `{{BRAIN}} search ideas <topic>` first and add to the note that exists. Otherwise `{{BRAIN}} new concept "Ideas for <topic>" --summary "<which work these ideas are for>"` with the `ideas` tag. Topics are kinds of work: menu boards, website, video, gifts.
+- **For one project only:** use `{{BRAIN}} new topic "Ideas" --project <name>` instead.
+- **Body:** replace the template's sections with `## Ideas` and `## Used`. One bullet per idea, newest first: `- YYYY-MM-DD: <the idea>. Use when: <the work it fits>. From: <link or conversation>`.
+- **Words that will match later.** Put the words the user would type when starting that work in the summary and `aliases:`, original-language terms included.
+- **Plain bullets, never `- [ ]`.** An idea is not a task and must not show up in `todo`.
+- **Reuse:** before design, video, website, writing or gift work, search `ideas <topic>`. Offer at most 3 that fit, in one line. When one is used, move its bullet to `## Used` with the date and where.
+
+## 6. Corrections become rules
 
 A first correction applies only to the task at hand: follow it, save nothing. When the user gives the same correction a second time, offer to make it a rule. Once they agree, or when they state a standing rule themselves ("always", "never", "from now on"), add one bullet to `## Rules` in `me/preferences.md`:
 
@@ -102,7 +114,7 @@ A first correction applies only to the task at hand: follow it, save nothing. Wh
 - If the rule applies to only one project, put it in that project's `overview.md` under `## Rules`, and add a one-line pointer in `me/preferences.md`.
 - Never leave two contradicting rules side by side. Replace the old one and mention the change in your confirmation.
 
-## 6. Write well
+## 7. Write well
 
 - **English**, concise, standalone: it must make sense without this conversation.
 - `## Context` says *why* the note exists, and decisions always include *why*.
@@ -113,7 +125,7 @@ A first correction applies only to the task at hand: follow it, save nothing. Wh
   - `raw/<file>` or a URL for a document
 - Keep one idea per page. Split a page when it grows past about 300 lines, and trim a project overview past about 80 lines or 6,000 characters (step 2). The after-write hook warns when a page you just wrote is over its limit, or is missing from the project's `## Pages` map: act on the warning in the same turn.
 
-## 7. Contradictions
+## 8. Contradictions
 
 If the new information contradicts a note, keep both and add:
 
@@ -125,6 +137,6 @@ If the new information contradicts a note, keep both and add:
 
 Then ask the user which is right. Once they decide, update the note and record the resolution with its date.
 
-## 8. Confirm
+## 9. Confirm
 
 Reply with one line per file touched, e.g. `Saved -> concepts/retry-with-backoff.md`. Do not paste the note.

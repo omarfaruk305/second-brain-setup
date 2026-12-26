@@ -65,6 +65,9 @@ install.py       installer / updater / uninstaller; setup.sh + setup.cmd are fri
 | Skills can be limited to some tools with `adapters: [...]` in `SKILL.md` frontmatter (stripped on install) | Keeps tool gating in the generic core with one line, no adapter code per skill | Per-adapter skill lists |
 | Workflows that worked are saved as `concept` notes titled `How to <task>` with a `how-to` tag, not a new note type | "Did it once, now it knows" (Avenox video, 2026-12-01). No template, folder or lint changes; the always-on block tells the AI to search `how to <task>` before repeating a task | A new `howto` note type (more moving parts); generating a skill per workflow (too heavy, tool-specific) |
 | Open items are plain `- [ ]` checkboxes anywhere in the vault, listed by `brain.py todo` | Zero tokens to collect, works with YouTube action points and project pages, readable in Obsidian | Avenox's separate task system (not ported); a `tasks.md` file (one more place to keep in sync) |
+| Video support is a memory (`brain-video`, Claude-only): three topic pages per project, no engine of its own | The user already has a Remotion engine; what gets lost between videos is taste and feedback. Topic pages reuse search, `## Pages` and the length warnings | Avenox's `video-motoru` as is (tied to HyperFrames, seven files in its own vault folder) |
+| The delete gate answers `ask`, so the user decides in Claude Code's own prompt; opt-in, `runtime/shell_guard.py` | Per the hooks docs, `ask` normally reaches the prompt in auto mode too. The user sees the real command. It fails open: a broken hook must not stop work | Avenox's `silme-kapisi` protocol (the AI must quote the user's sentence, the hook searches the transcript): about 1,300 lines, depends on the transcript format, and one quote can be reused |
+| Ideas for later are `Ideas for <topic>` concept notes with plain bullets | Found by the same search as how-tos, no new note type; checkboxes would flood `todo` | An `ideas/` folder or an `idea` note type |
 | `setup.sh` / `setup.cmd` wrap `install.py` | Beginner-friendly questions, one installer to maintain | Rewriting the installer in shell |
 
 ## Vault structure
@@ -106,6 +109,8 @@ As of 0.1.0 (2026-11-29):
 - A scheduled "review my vault" reminder.
 - Importing chat export archives (`conversations.json`, Google Takeout), as in Avenox's `gecmis-import`.
 - YouTube videos without captions: download audio only, transcribe with local Whisper, delete the audio (Avenox's last tier).
+- Quick capture (Avenox's Yakala): a hotkey or an iPhone share into `inbox/`, then "process my inbox". Wanted, but later (user, 2026-12-26).
+- Rules first at session start: with a full `## Rules` list, the 700-character rules budget shows only the first two or three rules.
 
 ## Evaluating a new feature (for example from an upstream release)
 
@@ -159,3 +164,10 @@ or simply: *"check for second-brain updates"*, which uses the installed `brain-u
 2. Took the thin entry page from claude-obsidian-kit: new `topic` note type (`projects/<p>/topics/`), a `## Pages` map in the project template, and a routing table in `save.md`.
 3. `after_write` now limits overviews to 80 lines or 6,000 characters and reports project pages the overview doesn't link (`unlinked`).
 4. Existing vaults keep their own `_templates/project.md` (user files are created once), so the save rules say to add `## Pages` when it is missing.
+
+### 2026-12-26: video notebook, delete gate, parked ideas (unreleased)
+1. Reviewed Avenox v3.18.0 to v3.38.0 (no v4 release exists) against this setup and the user's vault. Picked three ideas; see `UPSTREAM.md`.
+2. Added the Claude-only `brain-video` skill: a notebook of brand, lessons, scenes and references on top of whatever engine the project uses.
+3. Added the opt-in delete gate: `runtime/shell_guard.py`, `brain.py hook guard`, `--guard` in the installer and both setup scripts.
+4. Added idea parking to the save rules and the always-on block; `todo` now skips `history.md`.
+5. Only static checks were run. The new tests and the real Claude Code prompt still need a run by the user; `setup.cmd` stays untested.

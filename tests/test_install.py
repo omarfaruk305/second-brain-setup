@@ -113,7 +113,7 @@ class InstallTest(unittest.TestCase):
     def test_install_writes_everything(self):
         self.assertEqual(self.run_install(), 0)
         bh = self.home / ".second-brain"
-        for p in ("bin/brain.py", "bin/vault_lint.py", "config.json", "manifest.json"):
+        for p in ("bin/brain.py", "bin/vault_lint.py", "bin/shell_guard.py", "config.json", "manifest.json"):
             self.assertTrue((bh / p).is_file(), p)
         cfg = json.loads((bh / "config.json").read_text(encoding="utf-8"))
         self.assertEqual(cfg["vault"], str(self.vault))
@@ -191,6 +191,14 @@ class InstallTest(unittest.TestCase):
         self.assertNotRegex(text, r"\{\{[A-Z_]+\}\}")
         self.assertFalse((self.home / ".copilot" / "skills" / "brain-youtube").exists())
         self.assertTrue((self.home / ".copilot" / "skills" / "brain" / "SKILL.md").is_file())
+
+    def test_video_skill_is_claude_only(self):
+        self.run_install()
+        text = (self.home / ".claude" / "skills" / "brain-video" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("video-style.md", text)
+        self.assertNotIn("adapters:", text)
+        self.assertNotRegex(text, r"\{\{[A-Z_]+\}\}")
+        self.assertFalse((self.home / ".copilot" / "skills" / "brain-video").exists())
 
     def test_install_is_idempotent(self):
         self.run_install()
@@ -276,6 +284,22 @@ class InstallTest(unittest.TestCase):
     def test_save_reminder_needs_hooks(self):
         self.run_install("--nudge", "--no-hooks")
         self.assertEqual(self.our_hooks(self.settings_data(), "Stop"), [])
+
+    def test_delete_gate_is_opt_in(self):
+        self.run_install()
+        self.assertEqual(self.our_hooks(self.settings_data(), "PreToolUse"), [])  # off by default
+        self.assertEqual(self.run_install("--update", "--guard", vault=False), 0)
+        gate = self.our_hooks(self.settings_data(), "PreToolUse")
+        self.assertEqual(len(gate), 1)
+        self.assertIn("hook guard", gate[0]["command"])
+        self.assertEqual(self.run_install("--update", vault=False), 0)  # remembered
+        self.assertEqual(len(self.our_hooks(self.settings_data(), "PreToolUse")), 1)
+        self.assertEqual(self.run_install("--update", "--no-guard", vault=False), 0)
+        self.assertNotIn("PreToolUse", self.settings_data()["hooks"])
+
+    def test_delete_gate_needs_hooks(self):
+        self.run_install("--guard", "--no-hooks")
+        self.assertEqual(self.our_hooks(self.settings_data(), "PreToolUse"), [])
 
     # --- uninstall
 

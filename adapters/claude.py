@@ -170,6 +170,13 @@ def merge_settings(inst: Installer, path: Path, ctx: dict, hooks_on: bool) -> No
                 "hooks": [{"type": "command", "command": f"{brain} hook stop --tool claude",
                            "timeout": 10}],
             })
+        if ctx.get("GUARD"):
+            # Answers "ask" for commands that delete work, so the user gets a yes/no prompt.
+            hooks.setdefault("PreToolUse", []).append({
+                "matcher": "Bash",
+                "hooks": [{"type": "command", "command": f"{brain} hook guard --tool claude",
+                           "timeout": 10}],
+            })
         inst.hook_files.append(str(path))
 
     inst.settings[str(path)] = {"allow": added_allow, "additionalDirectories": added_dirs}

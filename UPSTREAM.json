@@ -4,9 +4,9 @@
       "name": "avenox",
       "url": "https://github.com/avenoxai/avenoxbeyin.git",
       "path": "../avenoxbeyin",
-      "reviewed": "3d21902bfe69764e389df53460776d3fcbd59e79",
-      "reviewed_on": "2026-11-29",
-      "reviewed_version": "3.18.0"
+      "reviewed": "b46f684273de27e3b585175b568427f3a3067db4",
+      "reviewed_on": "2026-12-26",
+      "reviewed_version": "3.38.0"
     },
     {
       "name": "obsidian-kit",

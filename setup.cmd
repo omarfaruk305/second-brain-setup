@@ -81,6 +81,7 @@ call :ask_yes "Turn on automatic upkeep?" y
 set "HOOKS=%REPLY_YES%"
 
 set "NUDGE=no"
+set "GUARD=no"
 if "%HOOKS%"=="no" goto :ask_git
 if "%TOOLS%"=="copilot" goto :ask_git
 echo.
@@ -91,6 +92,12 @@ echo   every 15 - to check if anything is worth saving. Costs one short extra AI
 echo   reply each time. Short sessions never see it.
 call :ask_yes "Turn on the save reminder?" n
 set "NUDGE=%REPLY_YES%"
+echo.
+echo   [Delete gate]  - Claude Code only
+echo   Before the AI runs a command that deletes work - rm, git reset --hard, a
+echo   forced push - you get a yes/no question. Costs zero AI tokens.
+call :ask_yes "Turn on the delete gate?" n
+set "GUARD=%REPLY_YES%"
 
 :ask_git
 echo.
@@ -106,17 +113,19 @@ echo   Vault folder:       %VAULT%
 echo   AI tool(s):         %TOOLS%
 echo   Automatic upkeep:   %HOOKS%
 echo   Save reminder:      %NUDGE%
+echo   Delete gate:        %GUARD%
 echo   Vault history:      %GIT%
 
 set "F_HOOKS=--hooks" & if "%HOOKS%"=="no" set "F_HOOKS=--no-hooks"
 set "F_NUDGE=--nudge" & if "%NUDGE%"=="no" set "F_NUDGE=--no-nudge"
+set "F_GUARD=--guard" & if "%GUARD%"=="no" set "F_GUARD=--no-guard"
 set "F_GIT=--git"     & if "%GIT%"=="no"   set "F_GIT=--no-git"
 
 echo.
 call :ask_yes "Show a preview of every change first? (nothing is changed)" y
 if "%REPLY_YES%"=="no" goto :confirm
 call :title "Preview"
-%PY% install.py --yes --vault "%VAULT%" --tools %TOOLS% %F_HOOKS% %F_NUDGE% %F_GIT% --dry-run
+%PY% install.py --yes --vault "%VAULT%" --tools %TOOLS% %F_HOOKS% %F_NUDGE% %F_GUARD% %F_GIT% --dry-run
 if errorlevel 1 goto :end_fail
 
 :confirm
@@ -125,7 +134,7 @@ call :ask_yes "Install now?" y
 if "%REPLY_YES%"=="no" ( echo   Cancelled. Nothing was changed. & goto :end )
 
 call :title "Installing"
-%PY% install.py --yes --vault "%VAULT%" --tools %TOOLS% %F_HOOKS% %F_NUDGE% %F_GIT%
+%PY% install.py --yes --vault "%VAULT%" --tools %TOOLS% %F_HOOKS% %F_NUDGE% %F_GUARD% %F_GIT%
 if errorlevel 1 ( echo. & echo   Something went wrong - see the messages above. & goto :end_fail )
 echo.
 echo   All set. Open a NEW session of your AI tool, in any project, and try:

@@ -7,6 +7,7 @@ absolute paths, so nothing has to be on PATH.
 Commands
     hook session-start   print a small context block for the AI tool (hook)
     hook after-write     refresh index.md + log.md after a vault write (hook)
+    hook guard           ask the user before a shell command that deletes work (hook)
     after-write PATH...  same as the hook, for tools without hooks
     reindex              regenerate index.md from note frontmatter
     context              print the session-start context (manual use)
@@ -871,6 +872,16 @@ def cmd_hook(args) -> int:
     """Hooks must never block the AI tool: swallow every error, exit 0."""
     try:
         payload = _read_payload()
+        if args.event == "guard":  # before resolve_vault: it must work without a vault
+            import shell_guard
+            reason = shell_guard.check_payload(payload)
+            if reason:
+                print(json.dumps({"hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "ask",
+                    "permissionDecisionReason": f"second-brain delete gate: {reason}. Run it?",
+                }}))
+            return 0
         vault = resolve_vault(args.vault)
         cwd = payload.get("cwd") if isinstance(payload, dict) else None
         if args.event == "session-start":
@@ -922,7 +933,8 @@ def open_items(vault: Path, folder: str | None = None, include_private: bool = F
     """Unchecked Markdown task items, outside code fences, comments and frontmatter.
 
     Returns {"items": [{"group", "path", "line", "text"}], "private_hidden": n}.
-    Notes in raw/, _templates/, archive/ and with status deprecated/archived are skipped.
+    Notes in raw/, _templates/, archive/ and with status deprecated/archived are skipped,
+    and so is a project's history.md: it is a diary, and live items are on the other pages.
     """
     root = vault
     if folder:
@@ -934,7 +946,7 @@ def open_items(vault: Path, folder: str | None = None, include_private: bool = F
         if not is_within(path, root):
             continue
         note = Note(path, vault)
-        if note.status in TODO_SKIP_STATUS:
+        if note.status in TODO_SKIP_STATUS or re.fullmatch(r"projects/[^/]+/history\.md", note.rel):
             continue
         lines = note.text.splitlines()
         start = 0
@@ -1245,7 +1257,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = p.add_subparsers(dest="cmd", required=True)
 
     h = sub.add_parser("hook", help="entry point for AI tool hooks (reads JSON on stdin)")
-    h.add_argument("event", choices=["session-start", "after-write", "stop"])
+    h.add_argument("event", choices=["session-start", "after-write", "stop", "guard"])
     h.add_argument("--tool", default="", help="calling tool (informational)")
 
     aw = sub.add_parser("after-write", help="refresh index and log after writing notes")

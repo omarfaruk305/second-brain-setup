@@ -395,6 +395,10 @@ footer { padding-block: 48px 64px; color: var(--muted); font-size: 0.85rem; }
         <span class="q-help" id="c-nudge-help">Claude Code only. After 8 of your prompts, then at most every 15, the AI checks whether anything is worth saving. One short extra reply each time.</span>
       </div>
       <div class="q">
+        <label class="toggle"><input type="checkbox" id="c-guard"><span class="q-label">Delete gate</span></label>
+        <span class="q-help" id="c-guard-help">Claude Code only. Before a command that deletes work (rm, git reset --hard, a forced push), you get a yes/no question. Free.</span>
+      </div>
+      <div class="q">
         <label class="toggle"><input type="checkbox" id="c-git" checked><span class="q-label">Vault history with git</span></label>
         <span class="q-help">A local history of your notes. Nothing is uploaded. Only used for a new vault.</span>
       </div>
@@ -507,6 +511,8 @@ project: my-app</pre></div>
         <tr><td>Stale index</td><td><code>search</code>, <code>context</code> and session start rebuild it on their own if any note is newer. A missed hook never breaks search.</td><td><span class="cost free">free</span></td></tr>
         <tr><td>Open items</td><td><code>brain.py todo</code> collects the checkboxes for free. Only the ranking is AI work.</td><td><span class="cost free">mostly free</span></td></tr>
         <tr><td>YouTube video (Claude Code only)</td><td>Fetching the captions is a free script. Reading the transcript and writing the summary is AI work, roughly 1,500 to 2,000 tokens per 10 minutes of video.</td><td><span class="cost ai">on request</span></td></tr>
+        <tr><td>Making a video (Claude Code only)</td><td><code>brain-video</code> reads up to three short notebook pages before the work and adds a few lines after it. The video work itself is the real cost.</td><td><span class="cost ai">on request</span></td></tr>
+        <tr><td>Delete gate (optional)</td><td>A script reads each shell command and asks you before one that deletes work.</td><td><span class="cost free">free</span></td></tr>
         <tr><td>Save reminder (optional)</td><td>One short extra AI reply after 8 prompts, then at most one every 15.</td><td><span class="cost ai">opt-in</span></td></tr>
       </tbody>
     </table>
@@ -578,7 +584,7 @@ project: my-app</pre></div>
       <tbody>
         <tr><td class="say">save this: …</td><td>Saved in English, one-line confirmation: <code>Saved -&gt; path</code></td></tr>
         <tr><td class="say">we'll go with X because Y</td><td>Saved on the AI's judgment as <code>projects/&lt;repo&gt;/decisions/&lt;date&gt;-…</code></td></tr>
-        <tr><td class="say">don't do X again</td><td>A rule in <code>me/preferences.md</code>, injected into every future session</td></tr>
+        <tr><td class="say">always do X / never do X</td><td>A rule in <code>me/preferences.md</code>, injected into every future session</td></tr>
         <tr><td class="say">what did we decide about …?</td><td>The archivist searches and answers with citations</td></tr>
         <tr><td class="say">ingest this PDF / file this article: &lt;url&gt;</td><td><code>raw/</code> original → <code>sources/</code> summary → knowledge pages</td></tr>
         <tr><td class="say">don't save anything this session</td><td>Nothing is saved, the reminder included</td></tr>
@@ -588,6 +594,8 @@ project: my-app</pre></div>
         <tr><td class="say">what should I do today?</td><td><code>brain.py todo</code> lists every open <code>- [ ]</code> by project and area; the AI ranks them</td></tr>
         <tr><td class="say">save this as a how-to</td><td>Steps, pitfalls and "last used" in <code>concepts/how-to-…</code>; searched before the next run</td></tr>
         <tr><td class="say">summarize this video: &lt;YouTube link&gt;</td><td><code>brain-youtube</code> (Claude Code only, needs yt-dlp): summary + action points; "save it" files it</td></tr>
+        <tr><td class="say">make a promo video for … / learn from this video</td><td><code>brain-video</code> (Claude Code only): reads your video notebook, shows a preview, saves your feedback as lessons</td></tr>
+        <tr><td class="say">nice idea, I'll use it later</td><td>Parked in <code>concepts/ideas-for-…</code>; offered when that kind of work starts</td></tr>
         <tr><td class="say">import what ChatGPT knows about me</td><td><code>brain-import</code>: paste once, or let the AI interview the other app in rounds</td></tr>
         <tr><td class="say">check for second-brain updates</td><td><code>brain-update</code> (chapter 8)</td></tr>
       </tbody>
@@ -794,7 +802,7 @@ const SCENARIOS = [
   id: "todo", name: "What should I do today?", hint: "what should I do today?",
   steps: [
     { t: "A script collects every open checkbox", nodes: ["ai", "runtime", "vault"], edges: ["ai-runtime", "runtime-vault"], cost: "free", touch: "reads all notes",
-      b: "Every - [ ] in the vault: project pages, YouTube action points, inbox. Code blocks, raw/, archive/ and deprecated notes are skipped; private notes only when you ask.",
+      b: "Every - [ ] in the vault: project pages, YouTube action points, inbox. Code blocks, raw/, archive/, project diaries (history.md) and deprecated notes are skipped; private notes only when you ask.",
       label: "Terminal (run by the AI)",
       code: "$ brain.py todo\n4 open item(s) in 3 note(s)\n\ninbox\n  [ ] look at Postgres 18   (inbox/postgres-18.md:8)\n\nprojects/my-app\n  [ ] put checkout behind a flag   (projects/my-app/overview.md:21)\n  [ ] answer Sam about the API     (projects/my-app/overview.md:22)\n\nsources\n  [ ] read the book from [20:02]   (sources/ship-small.md:30)" },
     { t: "The AI ranks them for you", nodes: ["ai", "you"], edges: ["you-ai"], cost: "ai",
@@ -821,6 +829,45 @@ const SCENARIOS = [
       b: "The transcript goes to raw/ unchanged, one source page holds the summary and the action checkboxes, and project actions land on that project's page.",
       label: "Vault",
       code: "raw/youtube-abc123XYZ_0.md          (transcript)\nsources/ship-small-ship-often.md     summary + [ ] action points\nprojects/my-app/overview.md          + next step (see source)" }
+  ]
+},
+{
+  id: "video", name: "Making a video", hint: "Claude Code only: make a promo video for ...",
+  steps: [
+    { t: "The AI reads the video notebook first", nodes: ["you", "ai", "skill", "vault"], edges: ["you-ai", "ai-skill", "skill-vault"], cost: "ai", touch: "reads topics/video-*",
+      b: "Your brand, the lessons from earlier feedback and the scenes that can be reused. brain-video is the memory; the video is made in the engine your project already has.",
+      label: "projects/my-shop/topics/video-style.md",
+      code: "## Style summary\nCalm, big prices, real photos only.\n## Lessons\n- 2026-01-15 [spring-menu] Hold prices 2 s longer.\n  Why: \"I can't read them in time\"" },
+    { t: "Preview, feedback, lesson", nodes: ["ai", "you", "vault"], edges: ["you-ai", "skill-vault"], cost: "ai", touch: "updates video-style.md",
+      b: "You see stills or a short draft before the full render. Your feedback fixes this video and is saved as a lesson in the same turn. The second time the same lesson comes up, it becomes a brand rule.",
+      label: "Chat",
+      code: "You: good, but the logo comes too late\nAI: logo now at 0:01. Render the full video?\nSaved -> projects/my-shop/topics/video-style.md" }
+  ]
+},
+{
+  id: "idea", name: "An idea for later", hint: "nice idea, I'll use it later",
+  steps: [
+    { t: "The idea is parked by topic", nodes: ["you", "ai", "skill", "vault"], edges: ["you-ai", "ai-skill", "skill-vault"], cost: "ai", touch: "concepts/ideas-for-…",
+      b: "One note per kind of work. Plain bullets, not checkboxes, so ideas never fill your to-do list.",
+      label: "concepts/ideas-for-the-website.md",
+      code: "## Ideas\n- 2026-01-15: before/after slider of the shop window.\n  Use when: building the homepage. From: conversation" },
+    { t: "It comes back when the work starts", nodes: ["ai", "runtime", "vault", "you"], edges: ["ai-runtime", "runtime-vault", "you-ai"], cost: "ai", touch: "reads one note",
+      b: "Before design, video, website or writing work, the AI searches for parked ideas on that topic and offers the ones that fit.",
+      label: "Chat",
+      code: "You: let's build the homepage\nAI: you parked one idea for this: a before/after slider. Use it?" }
+  ]
+},
+{
+  id: "guard", name: "The delete gate", hint: "optional, Claude Code only",
+  steps: [
+    { t: "The AI is about to delete something", nodes: ["ai", "hook", "runtime"], edges: ["ai-hook", "hook-runtime"], cost: "free",
+      b: "Only if you turned the gate on. Claude Code shows each shell command to the script before running it.",
+      label: "JSON sent to: brain.py hook guard",
+      code: "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": { \"command\": \"rm -rf photos/old\" }\n}" },
+    { t: "You decide", nodes: ["runtime", "hook", "ai", "you"], edges: ["hook-runtime", "ai-hook", "you-ai"], cost: "free",
+      b: "The script answers \"ask\", so Claude Code shows a yes/no prompt. Temp folders, dry runs and text that only mentions a command pass without a question. Deletes hidden inside a script are not seen.",
+      label: "Prompt",
+      code: "second-brain delete gate: rm deletes for good: photos/old. Run it?\n  > Yes\n    No" }
   ]
 },
 {
@@ -1006,11 +1053,17 @@ function cfgRender() {
   $("c-nudge-help").textContent = !claude ? "Claude Code only, so it is not available with Copilot alone."
     : !hooks ? "Needs automatic upkeep (hooks) turned on."
     : "Claude Code only. After 8 of your prompts, then at most every 15, the AI checks whether anything is worth saving. One short extra reply each time.";
-  const nudge = nudgeBox.checked, git = $("c-git").checked;
+  const guardBox = $("c-guard");
+  guardBox.disabled = !claude || !hooks;
+  if (guardBox.disabled) guardBox.checked = false;
+  $("c-guard-help").textContent = !claude ? "Claude Code only, so it is not available with Copilot alone."
+    : !hooks ? "Needs automatic upkeep (hooks) turned on."
+    : "Claude Code only. Before a command that deletes work (rm, git reset --hard, a forced push), you get a yes/no question. Free.";
+  const nudge = nudgeBox.checked, guard = guardBox.checked, git = $("c-git").checked;
 
   const groups = [];
   groups.push(["~/.second-brain/", [
-    ["bin/brain.py, bin/vault_lint.py (the free scripts)", "managed"],
+    ["bin/brain.py, vault_lint.py, shell_guard.py (the free scripts)", "managed"],
     ["config.json (your answers), manifest.json (hashes)", "installer"]
   ]]);
   const v = [["notes, folders and templates (only if empty or missing)", "yours"], ["AGENTS.md rules block", "block"]];
@@ -1020,16 +1073,17 @@ function cfgRender() {
     const s = [["permissions: vault folder, read/edit vault, named brain.py commands", "merged"]];
     if (hooks) s.push(["hooks: SessionStart + PostToolUse (after-write)", "merged"]);
     if (nudge) s.push(["hook: Stop (save reminder)", "merged"]);
+    if (guard) s.push(["hook: PreToolUse (delete gate)", "merged"]);
     groups.push(["~/.claude/", [
       ["CLAUDE.md always-on block", "block"],
-      ["skills/brain, brain-import, brain-review, brain-doctor, brain-update, brain-onboard", "managed"],
+      ["skills/brain, brain-import, brain-review, brain-doctor, brain-update, brain-onboard, brain-youtube, brain-video", "managed"],
       ["agents/brain-scribe.md, brain-archivist.md", "managed"]
     ].concat(s.map((x) => ["settings.json " + x[0], x[1]]))]);
   }
   if (copilot) {
     const c = [
       ["copilot-instructions.md always-on block", "block"],
-      ["skills/ (the same 6 skills)", "managed"],
+      ["skills/ (the same, without brain-youtube and brain-video)", "managed"],
       ["agents/brain-scribe.agent.md, brain-archivist.agent.md", "managed"]
     ];
     if (hooks) c.push(["hooks/second-brain.json (session start + after-write)", "managed"]);
@@ -1053,9 +1107,9 @@ function cfgRender() {
   });
   const q = /[\s"']/.test(vault) ? '"' + vault.replace(/"/g, '\\"') + '"' : vault;
   $("c-cmd").textContent = "python3 install.py --yes --vault " + q + " --tools " + tools +
-    "\n  " + (hooks ? "--hooks" : "--no-hooks") + " " + (nudge ? "--nudge" : "--no-nudge") + " " + (git ? "--git" : "--no-git");
+    "\n  " + (hooks ? "--hooks" : "--no-hooks") + " " + (nudge ? "--nudge" : "--no-nudge") + " " + (guard ? "--guard" : "--no-guard") + " " + (git ? "--git" : "--no-git");
 }
-["c-vault", "c-hooks", "c-nudge", "c-git", "c-tool-claude", "c-tool-copilot", "c-tool-both"].forEach((id) =>
+["c-vault", "c-hooks", "c-nudge", "c-guard", "c-git", "c-tool-claude", "c-tool-copilot", "c-tool-both"].forEach((id) =>
   $(id).addEventListener(id === "c-vault" ? "input" : "change", cfgRender));
 cfgRender();
 
@@ -1080,7 +1134,7 @@ const TREE = [
   { p: "sources/", d: 0, title: "One summary page per document or URL", tag: "",
     body: "Your own-words summary of something in raw/ or on the web, with the key takeaways and where they were used.",
     code: FM("source", "Company onboarding steps, deploy rules and on-call.").replace("source: conversation", "source: raw/onboarding-guide.pdf") + "\n# Onboarding guide\n\n## Key takeaways\n1. Deploys need two approvals\n\n## Where this is used\n- [[concepts/deploy-approvals]]" },
-  { p: "concepts/", d: 0, title: "Reusable ideas, patterns, how-tos, lessons", tag: "",
+  { p: "concepts/", d: 0, title: "Reusable ideas, patterns, how-tos, lessons, parked ideas", tag: "",
     body: "Knowledge that is not tied to one project. Projects link here instead of repeating it.",
     code: FM("concept", "Retry failed calls with growing delays.") + "\n# Retry with backoff\n\n## Related\n- [[projects/my-app/architecture]] - used for the payment API" },
   { p: "entities/", d: 0, title: "Tools, services, products, libraries, organizations", tag: "",

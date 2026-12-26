@@ -122,6 +122,16 @@ if [ "$HOOKS" = "yes" ] && [ "$TOOLS" != "copilot" ]; then
   NUDGE=$REPLY_YES
 fi
 
+GUARD=no
+if [ "$HOOKS" = "yes" ] && [ "$TOOLS" != "copilot" ]; then
+  echo
+  echo "  [Delete gate]  (Claude Code only)"
+  echo "  Before the AI runs a command that deletes work (rm, git reset --hard, a"
+  echo "  forced push...), you get a yes/no question. Costs zero AI tokens."
+  ask_yes "Turn on the delete gate?" n
+  GUARD=$REPLY_YES
+fi
+
 echo
 echo "  [Vault history with git]  (recommended)"
 echo "  Keeps a local history of your notes, so nothing is ever really lost."
@@ -136,10 +146,12 @@ echo "  Vault folder:       $VAULT"
 echo "  AI tool(s):         $TOOLS"
 echo "  Automatic upkeep:   $(onoff "$HOOKS")"
 echo "  Save reminder:      $(onoff "$NUDGE")"
+echo "  Delete gate:        $(onoff "$GUARD")"
 echo "  Vault history:      $(onoff "$GIT")"
 
 ARGS=(install.py --yes --vault "$VAULT" --tools "$TOOLS"
-      "$(flag hooks "$HOOKS")" "$(flag nudge "$NUDGE")" "$(flag git "$GIT")")
+      "$(flag hooks "$HOOKS")" "$(flag nudge "$NUDGE")" "$(flag guard "$GUARD")"
+      "$(flag git "$GIT")")
 
 echo
 ask_yes "Show a preview of every change first? (nothing is changed)" y
