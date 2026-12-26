@@ -6,7 +6,7 @@
 - The user explicitly asks: "save this", "remember", "note that", "this is useful", in any language.
 - A **decision**, together with its reason ("we chose X because Y").
 - A **preference or fact the user states** about themselves, their work or their life. What the user says directly is not an inference; record it as stated.
-- A **correction** of how you work ("don't do X", "always Y"). It becomes a rule (see step 5).
+- A **standing correction** of how you work: the user says "always" or "never", or agrees to make it a rule (see step 5). A one-time correction is not saved.
 - A **non-obvious solution or learning** that would take real effort to rediscover.
 - A **workflow that worked**: a multi-step task that succeeded (setting something up, a release, a report, a fix that took several tries). It becomes a how-to (see step 4).
 - **People context**: who someone is, their role, and what was agreed with them.
@@ -93,7 +93,7 @@ A "did it once, now it knows" memory. When a multi-step task has **succeeded** (
 
 ## 5. Corrections become rules
 
-When the user corrects how you work, add one bullet to `## Rules` in `me/preferences.md` immediately:
+A first correction applies only to the task at hand: follow it, save nothing. When the user gives the same correction a second time, offer to make it a rule. Once they agree, or when they state a standing rule themselves ("always", "never", "from now on"), add one bullet to `## Rules` in `me/preferences.md`:
 
 ```
 - **rule:** <what to do or not do> **why:** <the user's reason, short>
