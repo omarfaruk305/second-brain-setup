@@ -197,6 +197,7 @@ class InstallTest(unittest.TestCase):
         self.run_install()
         text = (self.home / ".claude" / "skills" / "brain-video" / "SKILL.md").read_text(encoding="utf-8")
         self.assertIn("video-style.md", text)
+        self.assertIn("The client wins", text)
         self.assertNotIn("adapters:", text)
         self.assertNotRegex(text, r"\{\{[A-Z_]+\}\}")
         self.assertFalse((self.home / ".copilot" / "skills" / "brain-video").exists())

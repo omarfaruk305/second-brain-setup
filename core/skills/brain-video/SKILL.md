@@ -17,7 +17,19 @@ This skill is the memory, not a renderer. **Use the video engine the project alr
 
 ## The notebook
 
-Three topic pages in the project that owns the brand. When several client projects share one company or engine, put shared lessons in the company project, and only the client's own brand rules in the client project.
+Up to three topic pages in the project that owns the brand.
+
+**Company and clients.** When several client projects belong to one company, the notebook has two levels:
+
+| Level | Holds |
+|---|---|
+| Company project | Rules and lessons for every client, plus shared scenes, assets and tools |
+| Client project | Only what is different for this client: its brand, taste and formats |
+
+- **Read both** before a video: the company's `video-style.md` first, then the client's if it exists. The client project's `overview.md` says which company it belongs to.
+- **The client wins** when the two disagree. Leave the company rule as it is and write the exception on the client's page.
+- **Never read or use another client's page.** A lesson moves between clients only by becoming a company rule.
+- **Create a client page only** when that client's first video gives it something to hold.
 
 | Page (under `projects/<project>/topics/`) | Holds |
 |---|---|
@@ -37,7 +49,7 @@ Three topic pages in the project that owns the brand. When several client projec
 
 ## 2. Before each video
 
-1. Read `video-style.md`: the summary, the brand, every lesson marked `[keep]`, and the 20 newest lessons.
+1. Read `video-style.md` (company, then client): the summary, the brand, every lesson marked `[keep]`, and the 20 newest lessons.
 2. Look in `video-scenes.md` for a scene close to what is needed. Reuse and adapt it before writing a new one. Look in `## Assets` before downloading or generating one.
 3. Say the plan in 3 to 5 lines: length, format, scenes, which lessons apply.
 4. When you use subagents, put the relevant lessons and scene paths in their brief. Do not tell them to "read the notebook".
@@ -57,6 +69,7 @@ Fix the video, then add one line to `## Lessons`:
 - 2026-01-15 [video-name] What to do differently. Why: the user's own words.
 ```
 
+- **This client or all clients?** Save to the level the user means. If it is not clear, ask once: "Only this client, or all of them?" Without an answer, save it for this client only.
 - **Approval counts too.** Write down what the user liked, not only mistakes.
 - **One-off is not a lesson.** "Make this title red" belongs to that video. "My titles are always short" is a lesson. When unsure, ask once.
 - **Second time = `[keep]`.** When the same lesson comes back, or the user says "always", mark it `[keep]` and move the rule to `## Brand`.

@@ -396,7 +396,7 @@ footer { padding-block: 48px 64px; color: var(--muted); font-size: 0.85rem; }
       </div>
       <div class="q">
         <label class="toggle"><input type="checkbox" id="c-guard"><span class="q-label">Delete gate</span></label>
-        <span class="q-help" id="c-guard-help">Before a command that deletes work (rm, git reset --hard, a forced push), you get a yes/no question. Free.</span>
+        <span class="q-help" id="c-guard-help">Before a command that deletes something outside the current project, you get a yes/no question. Free.</span>
       </div>
       <div class="q">
         <label class="toggle"><input type="checkbox" id="c-git" checked><span class="q-label">Vault history with git</span></label>
@@ -512,7 +512,7 @@ project: my-app</pre></div>
         <tr><td>Open items</td><td><code>brain.py todo</code> collects the checkboxes for free. Only the ranking is AI work.</td><td><span class="cost free">mostly free</span></td></tr>
         <tr><td>YouTube video (Claude Code only)</td><td>Fetching the captions is a free script. Reading the transcript and writing the summary is AI work, roughly 1,500 to 2,000 tokens per 10 minutes of video.</td><td><span class="cost ai">on request</span></td></tr>
         <tr><td>Making a video (Claude Code only)</td><td><code>brain-video</code> reads up to three short notebook pages before the work and adds a few lines after it. The video work itself is the real cost.</td><td><span class="cost ai">on request</span></td></tr>
-        <tr><td>Delete gate (optional)</td><td>A script reads each shell command and asks you before one that deletes work.</td><td><span class="cost free">free</span></td></tr>
+        <tr><td>Delete gate (optional)</td><td>A script reads each shell command and asks you before one that deletes outside the current project.</td><td><span class="cost free">free</span></td></tr>
         <tr><td>Save reminder (optional)</td><td>One short extra AI reply after 8 prompts, then at most one every 15.</td><td><span class="cost ai">opt-in</span></td></tr>
       </tbody>
     </table>
@@ -863,11 +863,11 @@ const SCENARIOS = [
     { t: "The AI is about to delete something", nodes: ["ai", "hook", "runtime"], edges: ["ai-hook", "hook-runtime"], cost: "free",
       b: "Only if you turned the gate on. Claude Code or Copilot shows each shell command to the script before running it.",
       label: "JSON sent to: brain.py hook guard",
-      code: "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": { \"command\": \"rm -rf photos/old\" }\n}" },
+      code: "{\n  \"tool_name\": \"Bash\",\n  \"tool_input\": { \"command\": \"rm -rf ../photos/old\" }\n}" },
     { t: "You decide", nodes: ["runtime", "hook", "ai", "you"], edges: ["hook-runtime", "ai-hook", "you-ai"], cost: "free",
-      b: "The script answers \"ask\", so your AI tool shows a yes/no prompt. Temp folders, dry runs and text that only mentions a command pass without a question. Deletes hidden inside a script are not seen.",
+      b: "The script answers \"ask\", so your AI tool shows a yes/no prompt. Deletes inside the current project, temp folders and text that only mentions a command pass without a question. Deletes hidden inside a script are not seen.",
       label: "Prompt",
-      code: "second-brain delete gate: rm deletes for good: photos/old. Run it?\n  > Yes\n    No" }
+      code: "second-brain delete gate: rm deletes outside this project: ../photos/old. Run it?\n  > Yes\n    No" }
   ]
 },
 {
@@ -1057,7 +1057,7 @@ function cfgRender() {
   guardBox.disabled = !hooks;
   if (guardBox.disabled) guardBox.checked = false;
   $("c-guard-help").textContent = !hooks ? "Needs automatic upkeep (hooks) turned on."
-    : "Before a command that deletes work (rm, git reset --hard, a forced push), you get a yes/no question. Free.";
+    : "Before a command that deletes something outside the current project, you get a yes/no question. Free.";
   const nudge = nudgeBox.checked, guard = guardBox.checked, git = $("c-git").checked;
 
   const groups = [];

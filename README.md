@@ -28,7 +28,7 @@ A setup repo that connects your AI coding tools (**Claude Code** and/or **GitHub
    │
    ├─ brain-video (Claude Code only) ── reads the video notebook (style, lessons, scenes) ──► video in your engine ──► lessons back
    │
-   ├─ delete gate (optional, 0 tokens) ── rm, git reset --hard... ──► asks you yes/no
+   ├─ delete gate (optional, 0 tokens) ── rm outside the current project ──► asks you yes/no
    │
    └─ after-write hook (0 tokens) ──► regenerates index.md, appends log.md;
                                       warns the AI when a page is over its length limit
@@ -191,17 +191,19 @@ To change the numbers, edit `NUDGE_FIRST` / `NUDGE_EVERY` in `runtime/brain.py` 
 
 ## Delete gate (optional)
 
-"Ask before deleting" as a written rule can be forgotten in a long session. The delete gate turns it into a real question: a pre-tool hook in Claude Code and GitHub Copilot reads each shell command, and if the command deletes work, the tool shows you a yes/no prompt first. It costs no tokens.
+"Ask before deleting" as a written rule can be forgotten in a long session. The delete gate turns it into a real question: a pre-tool hook in Claude Code and GitHub Copilot reads each shell command, and if the command deletes something **outside the current project**, the tool shows you a yes/no prompt first. It costs no tokens.
 
-**It asks for:** `rm`, `shred`, `find -delete`, `xargs rm`, `rsync --delete`, and in git `reset --hard`, `clean -f`, forced push, deleting a remote branch, `branch -D`, `checkout -- <file>`, `restore`, `stash drop`. Also when they sit behind `sudo`, `bash -c`, `ssh` or `$(...)`. In PowerShell (Copilot on Windows): `Remove-Item` and its aliases such as `del` and `rd`, `Clear-Content`, and the same git commands.
+**It asks for**, when the target is outside the project: `rm`, `shred`, `find -delete`, `xargs rm`, `rsync --delete`, and in git `reset --hard`, `clean -f`, forced push, deleting a remote branch, `branch -D`, `checkout -- <file>`, `restore`, `stash drop`. Also when they sit behind `sudo`, `bash -c`, `ssh` or `$(...)`. In PowerShell (Copilot on Windows): `Remove-Item` and its aliases such as `del` and `rd`, `Clear-Content`, and the same git commands.
 
-**It stays quiet for:** paths inside `/tmp` and your own temp folder, `__pycache__`, dry runs, and text that only mentions a command, like a commit message.
+**It stays quiet for:** everything inside the current project (the git repo you started in, or the folder if there is no repo), including git commands on that repo such as `reset --hard` or a forced push. Also paths inside `/tmp` and your own temp folder, `__pycache__`, dry runs, and text that only mentions a command, like a commit message.
 
 ```bash
 python3 install.py --update               # asks once if you never answered
 python3 install.py --update --guard       # on
 python3 install.py --update --no-guard    # off
 ```
+
+**It also asks** when it cannot tell where a path leads (an unknown variable), for the project folder itself, and for files behind a link that leads out of the project. If you start in your home folder, there is no project, so every delete outside temp folders asks.
 
 **Limits:** it catches carelessness, not bad intent. It does not see deletes inside a script, `python -c` or an MCP tool. If the hook itself fails, the command goes through the normal permission rules. When nobody can answer (`claude -p`, Copilot autopilot or cloud agent), the command is denied. Needs hooks on.
 
@@ -280,7 +282,7 @@ The Copilot adapter follows the current GitHub and VS Code documentation for use
 1. **Skills load.** In Copilot CLI run `/skills`; in VS Code use *Configure Skills*. `brain` should be listed. If VS Code does not pick up `~/.copilot/skills`, add it to the `chat.skillsLocations` setting.
 2. **Personal instructions load.** Ask "where is my vault?" in a new session. Copilot CLI reads `~/.copilot/copilot-instructions.md`. If VS Code does not, the always-on bridge text is missing there, and saving on the AI's own judgment then relies only on the skill description. In that case, add the same block as a user-level instructions file in VS Code (*Chat: New Instructions File*, scope *User*).
 3. **Hooks fire.** After a save, `log.md` should get a new line. If not, run `install.py --update --no-hooks`; the skills then refresh the index explicitly. `search`, `context` and session start also rebuild a stale index on their own, so a missed hook never breaks search.
-4. **Delete gate asks** (only with `--guard`). In a test folder, let Copilot create a file and delete it with `rm`. A question should appear. If it doesn't, the gate is not active on that surface.
+4. **Delete gate asks** (only with `--guard`). Start Copilot in a test folder, and let it create a file in your home folder and delete it with `rm`. A question should appear. If it doesn't, the gate is not active on that surface.
 5. **Terminal approval.** Copilot asks before running `brain.py` commands unless you allow them.
 
 Each adapter is one file (`adapters/copilot.py`), so a fix is local.
