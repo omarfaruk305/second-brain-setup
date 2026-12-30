@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .common import Installer, powershell_cmd, render, split_frontmatter, yaml_str
+from .common import Installer, powershell_cmd, quote_cmd, render, split_frontmatter, yaml_str
 
 NAME = "copilot"
 LABEL = "GitHub Copilot"
@@ -50,11 +50,11 @@ def render_agent(meta: dict, body: str) -> str:
 def hooks_json(ctx: dict) -> str:
     parts = ctx["BRAIN_PARTS"]
 
-    def entry(event: str) -> dict:
-        args = ["hook", event, "--tool", "copilot"]
+    def entry(event: str, *extra: str) -> dict:
+        args = ["hook", event, "--tool", "copilot", *extra]
         return {
             "type": "command",
-            "bash": ctx["BRAIN"] + " " + " ".join(args),
+            "bash": ctx["BRAIN"] + " " + quote_cmd(args),
             "powershell": powershell_cmd(parts + args),
             "timeoutSec": 10,
         }
@@ -69,7 +69,8 @@ def hooks_json(ctx: dict) -> str:
     if ctx.get("GUARD"):
         # Copilot denies the tool call when a preToolUse hook fails, so a missing Python would
         # block every command. Always exit 0: a broken gate falls back to normal permissions.
-        gate = entry("guard")
+        root = ctx.get("GUARD_ROOT")
+        gate = entry("guard", *(["--root", root] if root else []))
         gate["matcher"] = "bash|powershell"
         gate["bash"] += " || exit 0"
         gate["powershell"] += "; exit 0"

@@ -5,6 +5,9 @@ GitHub Copilot. When a check returns a reason, the hook answers "ask", so the to
 user a yes/no prompt before the command runs. `check()` reads bash, `check_powershell()`
 reads PowerShell (Copilot on Windows).
 
+The user can choose a wider folder than the project (`--root`, set by the installer's
+--guard-root), for example the folder that holds all projects.
+
 Deletes inside the current project, temp folders and rebuildable caches pass without a
 question. So do git commands on a repo inside the project. A path that cannot be worked out
 from the command (an unknown variable, for example) counts as outside.
@@ -304,21 +307,22 @@ def _temp_roots() -> list[str]:
     return roots
 
 
+def _too_wide(path: str) -> bool:
+    """The home folder, a folder above it, or a drive root."""
+    home = _real(_slashes(os.path.expanduser("~")))
+    return _same(path, home) or _under(home, path) or posixpath.dirname(path) == path
+
+
 def project_root(start: str | None) -> str | None:
     """The git repo around `start`, else `start`. Never the home folder or anything above it."""
     if not start:
         return None
-    start, home = _real(_slashes(start)), _real(_slashes(os.path.expanduser("~")))
-
-    def too_wide(path: str) -> bool:
-        return _same(path, home) or _under(home, path) or posixpath.dirname(path) == path
-
-    here = start
-    while not too_wide(here):
+    start = here = _real(_slashes(start))
+    while not _too_wide(here):
         if os.path.exists(posixpath.join(here, ".git")):
             return here
         here = posixpath.dirname(here)
-    return None if too_wide(start) else start
+    return None if _too_wide(start) else start
 
 
 def make_scope(cwd: str | None, root: str | None = None) -> Scope:
@@ -547,11 +551,13 @@ def check_powershell(command: str, cwd: str | None = None, root: str | None = No
     return _check(_from_powershell(command), make_scope(cwd, root), powershell=True)
 
 
-def check_payload(payload: dict) -> str | None:
+def check_payload(payload: dict, root: str | None = None) -> str | None:
     """The same, for a pre-tool hook payload.
 
     Claude Code sends tool_name "Bash" and tool_input. Copilot sends toolName "bash" or
     "powershell" and toolArgs, which may be an object or a JSON string.
+    `root` is the folder the user chose with --guard-root. It replaces the project as the
+    boundary; the home folder or anything above it is refused.
     """
     if not isinstance(payload, dict):
         return None
@@ -568,9 +574,15 @@ def check_payload(payload: dict) -> str | None:
     cwd = payload.get("cwd")
     cwd = cwd if isinstance(cwd, str) else None
     # Claude Code names the project folder; `cwd` can move during a session.
-    root = project_root(os.environ.get("CLAUDE_PROJECT_DIR") or cwd)
+    chosen = _real(_slashes(os.path.expanduser(root))) if root else None
+    if chosen and _too_wide(chosen):
+        chosen = None
+    boundary = chosen or project_root(os.environ.get("CLAUDE_PROJECT_DIR") or cwd)
+    reason = None
     if tool in ("Bash", "bash"):
-        return check(command, cwd, root)
-    if tool == "powershell":
-        return check_powershell(command, cwd, root)
-    return None
+        reason = check(command, cwd, boundary)
+    elif tool == "powershell":
+        reason = check_powershell(command, cwd, boundary)
+    if reason and chosen:
+        reason = reason.replace("outside this project:", f"outside {chosen}:", 1)
+    return reason

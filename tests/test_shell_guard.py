@@ -188,6 +188,21 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(res["permissionDecision"], "ask")
         self.assertIn("notes.md", res["permissionDecisionReason"])
 
+    def test_chosen_folder_replaces_the_project(self):
+        def ask(command: str, root: str | None = "/work"):
+            return shell_guard.check_payload(
+                {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": ROOT}, root)
+
+        with mock.patch.dict(os.environ, {"CLAUDE_PROJECT_DIR": ROOT}):
+            for command in ("rm ../other/x", "rm -rf /work/other", "git -C /work/other reset --hard"):
+                self.assertIsNone(ask(command), command)
+                self.assertIsNotNone(ask(command, None), command)
+            for command in ("rm -rf /work", "rm /elsewhere/x", "rm ~/x", "rm $T/x"):
+                self.assertIsNotNone(ask(command), command)
+            self.assertIn("outside /work:", ask("rm /elsewhere/x"))
+            for wide in ("~", "/"):  # too wide: back to the project
+                self.assertIsNotNone(ask("rm ~/x", wide))
+
     def test_hook_is_silent_for_other_calls(self):
         self.assertEqual(self.run_hook({"tool_name": "Bash", "tool_input": {"command": "ls"}}), "")
         self.assertEqual(self.run_hook({"tool_name": "Bash", "tool_input": {"command": "rm a"}, "cwd": "/x"}), "")

@@ -88,6 +88,7 @@ The questions:
 | **Automatic upkeep** (hooks): keeps `index.md`/`log.md` fresh and gives each session a short pointer to the vault. Zero AI tokens. | on |
 | **Save reminder** (Claude Code only, see [below](#save-reminder-optional)) | off |
 | **Delete gate** (see [below](#delete-gate-optional)) | off |
+| Delete gate folder (only if the gate is on): ask outside this folder | the current project |
 | **Vault history with git**: local only, new vaults only | on |
 
 The scripts only collect answers. They call `install.py`, which does the work and which you can also run directly:
@@ -201,7 +202,11 @@ To change the numbers, edit `NUDGE_FIRST` / `NUDGE_EVERY` in `runtime/brain.py` 
 python3 install.py --update               # asks once if you never answered
 python3 install.py --update --guard       # on
 python3 install.py --update --no-guard    # off
+python3 install.py --update --guard-root ~/workspace   # ask only outside this folder
+python3 install.py --update --guard-root project       # back to the current project
 ```
+
+**Choose your own boundary:** if you work across several projects, `--guard-root <folder>` makes the gate ask only for deletes outside that folder. Updates remember it. The trade-off: deletes, `reset --hard` and forced pushes in every project inside the folder run without this question. Your home folder is refused as too wide.
 
 **It also asks** when it cannot tell where a path leads (an unknown variable), for the project folder itself, and for files behind a link that leads out of the project. If you start in your home folder, there is no project, so every delete outside temp folders asks.
 

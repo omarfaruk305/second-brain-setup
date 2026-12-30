@@ -82,6 +82,7 @@ set "HOOKS=%REPLY_YES%"
 
 set "NUDGE=no"
 set "GUARD=no"
+set "GUARD_ROOT="
 if "%HOOKS%"=="no" goto :ask_git
 if "%TOOLS%"=="copilot" goto :ask_guard
 echo.
@@ -100,6 +101,11 @@ echo   Before the AI deletes something outside the current project, you get a
 echo   yes/no question. Costs zero AI tokens.
 call :ask_yes "Turn on the delete gate?" n
 set "GUARD=%REPLY_YES%"
+if "%GUARD%"=="no" goto :ask_git
+echo   Optional: ask only outside one folder, such as the one with all your projects.
+echo   Press Enter to keep the current setting - at first: the current project.
+echo   Type project to go back to the current project.
+set /p "GUARD_ROOT=  Folder: "
 
 :ask_git
 echo.
@@ -116,18 +122,21 @@ echo   AI tool(s):         %TOOLS%
 echo   Automatic upkeep:   %HOOKS%
 echo   Save reminder:      %NUDGE%
 echo   Delete gate:        %GUARD%
+if defined GUARD_ROOT echo   Delete gate folder: %GUARD_ROOT%
 echo   Vault history:      %GIT%
 
 set "F_HOOKS=--hooks" & if "%HOOKS%"=="no" set "F_HOOKS=--no-hooks"
 set "F_NUDGE=--nudge" & if "%NUDGE%"=="no" set "F_NUDGE=--no-nudge"
 set "F_GUARD=--guard" & if "%GUARD%"=="no" set "F_GUARD=--no-guard"
+set "F_ROOT="
+if defined GUARD_ROOT set "F_ROOT=--guard-root "%GUARD_ROOT%""
 set "F_GIT=--git"     & if "%GIT%"=="no"   set "F_GIT=--no-git"
 
 echo.
 call :ask_yes "Show a preview of every change first? (nothing is changed)" y
 if "%REPLY_YES%"=="no" goto :confirm
 call :title "Preview"
-%PY% install.py --yes --vault "%VAULT%" --tools %TOOLS% %F_HOOKS% %F_NUDGE% %F_GUARD% %F_GIT% --dry-run
+%PY% install.py --yes --vault "%VAULT%" --tools %TOOLS% %F_HOOKS% %F_NUDGE% %F_GUARD% %F_ROOT% %F_GIT% --dry-run
 if errorlevel 1 goto :end_fail
 
 :confirm
@@ -136,7 +145,7 @@ call :ask_yes "Install now?" y
 if "%REPLY_YES%"=="no" ( echo   Cancelled. Nothing was changed. & goto :end )
 
 call :title "Installing"
-%PY% install.py --yes --vault "%VAULT%" --tools %TOOLS% %F_HOOKS% %F_NUDGE% %F_GUARD% %F_GIT%
+%PY% install.py --yes --vault "%VAULT%" --tools %TOOLS% %F_HOOKS% %F_NUDGE% %F_GUARD% %F_ROOT% %F_GIT%
 if errorlevel 1 ( echo. & echo   Something went wrong - see the messages above. & goto :end_fail )
 echo.
 echo   All set. Open a NEW session of your AI tool, in any project, and try:

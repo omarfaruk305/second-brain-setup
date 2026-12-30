@@ -349,6 +349,26 @@ def do_install(args, home: Path, brain_home: Path) -> int:
         print("Note: the delete gate needs hooks; it stays off.")
         guard_on = False
 
+    # the delete gate's boundary: one chosen folder, or (empty) the current project
+    guard_root = args.guard_root if args.guard_root is not None else old_config.get("guard_root")
+    if guard_on and interactive and args.guard_root is None:
+        print("It can ask only outside one folder you choose, such as the one with all your projects.")
+        guard_root = ask("Folder ('project' = the current project)", guard_root or "project")
+    if guard_root in (None, "", "project"):
+        guard_root = ""
+    else:
+        root_path = Path(guard_root).expanduser().resolve()
+        home_path = home.resolve()
+        if root_path == home_path or root_path in home_path.parents:
+            print(f"Cannot use {root_path} for --guard-root: it is your home folder or above it.")
+            return 1
+        if not root_path.is_dir():
+            if args.guard_root is not None:
+                print(f"Cannot use {root_path} for --guard-root: no such folder.")
+                return 1
+            print(f"Note: the delete gate folder {root_path} does not exist right now.")
+        guard_root = str(root_path)
+
     fresh = vault_is_fresh(vault)
     if args.git is not None:
         git_init = args.git
@@ -367,7 +387,8 @@ def do_install(args, home: Path, brain_home: Path) -> int:
     print(f"  tools:  {labels}")
     print(f"  hooks:  {'on' if hooks_on else 'off'}")
     print(f"  save reminder: {'on' if nudge_on else 'off'}")
-    print(f"  delete gate: {'on' if guard_on else 'off'}")
+    print(f"  delete gate: {'on' if guard_on else 'off'}"
+          + (f"  (asks outside {guard_root or 'the current project'})" if guard_on else ""))
     print(f"  python: {python}")
     print(f"  runtime: {brain_home}")
     if args.dry_run:
@@ -381,6 +402,7 @@ def do_install(args, home: Path, brain_home: Path) -> int:
     ctx = make_ctx(vault, python, brain_py, hooks_on)
     ctx["NUDGE"] = nudge_on
     ctx["GUARD"] = guard_on
+    ctx["GUARD_ROOT"] = guard_root
     write_config(inst, brain_home, {
         "version": VERSION,
         "vault": str(vault),
@@ -388,6 +410,7 @@ def do_install(args, home: Path, brain_home: Path) -> int:
         "hooks": hooks_on,
         "nudge": nudge_on,
         "guard": guard_on,
+        "guard_root": guard_root,
         "python": python,
         "setup_repo": str(REPO),
         "installed_at": old_config.get("installed_at") or datetime.now().isoformat(timespec="seconds"),
@@ -445,6 +468,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--guard", action=argparse.BooleanOptionalAction, default=None,
                    help="delete gate: ask before deleting outside the current project "
                         "(default: off; needs hooks)")
+    p.add_argument("--guard-root", metavar="FOLDER",
+                   help="delete gate: ask only outside this folder, for example the one that holds "
+                        "all your projects ('project' = back to the current project)")
     p.add_argument("--git", action=argparse.BooleanOptionalAction, default=None,
                    help="git init a NEW vault (default: on)")
     p.add_argument("--python", help="python interpreter to use in commands (default: python3)")

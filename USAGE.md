@@ -21,7 +21,7 @@ A short guide for every day. For installing, see [README.md](README.md). For a v
 | **Pause saving** | always on | Say "don't save anything this session". |
 | **Automatic upkeep** | on | Free scripts keep `index.md` and `log.md` current and give each session a short pointer to the vault and the current project's page. |
 | **Save reminder** | off | Claude Code only. After 8 prompts, then at most every 15, the AI checks if anything is worth saving. |
-| **Delete gate** | off | Claude Code and Copilot. Before a command that deletes something outside the current project, you get a yes/no question. Deletes inside the project run without one. The installer asks once, also on an update. Change it later with `python3 install.py --update --guard` (or `--no-guard`). |
+| **Delete gate** | off | Claude Code and Copilot. Before a command that deletes something outside the current project, you get a yes/no question. Deletes inside the project run without one. The installer asks once, also on an update. Change it later with `python3 install.py --update --guard` (or `--no-guard`). To ask only outside a wider folder, such as the one with all your projects, add `--guard-root <folder>`. |
 | **Vault history (git)** | on | Local history of your notes. Commit when you like: `git -C ~/second-brain commit -am "notes"`. |
 | **Vault review** | on request | Say "review my vault". You get a report of broken links, missing summaries, outdated project statuses and conflicting notes; it fixes only what you approve. |
 | **Health check** | on request | Say "is my brain working?" or run `python3 ~/.second-brain/bin/brain.py doctor`. |

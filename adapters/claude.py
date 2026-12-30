@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from .common import Installer, render, split_frontmatter, yaml_str
+from .common import Installer, quote_cmd, render, split_frontmatter, yaml_str
 
 NAME = "claude"
 LABEL = "Claude Code"
@@ -172,9 +172,10 @@ def merge_settings(inst: Installer, path: Path, ctx: dict, hooks_on: bool) -> No
             })
         if ctx.get("GUARD"):
             # Answers "ask" for commands that delete work, so the user gets a yes/no prompt.
+            root = " " + quote_cmd(["--root", ctx["GUARD_ROOT"]]) if ctx.get("GUARD_ROOT") else ""
             hooks.setdefault("PreToolUse", []).append({
                 "matcher": "Bash",
-                "hooks": [{"type": "command", "command": f"{brain} hook guard --tool claude",
+                "hooks": [{"type": "command", "command": f"{brain} hook guard --tool claude{root}",
                            "timeout": 10}],
             })
         inst.hook_files.append(str(path))

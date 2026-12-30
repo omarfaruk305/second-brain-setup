@@ -319,6 +319,32 @@ class InstallTest(unittest.TestCase):
         self.assertEqual(asked.call_count, 1)
         self.assertEqual(len(self.our_hooks(self.settings_data(), "PreToolUse")), 1)
 
+    def test_delete_gate_folder_is_remembered(self):
+        work = self.tmp / "my work"  # the space checks the quoting
+        work.mkdir()
+        self.assertEqual(self.run_install("--guard", "--guard-root", str(work)), 0)
+        copilot = self.home / ".copilot" / "hooks" / "second-brain.json"
+
+        def commands() -> list:
+            entry = json.loads(copilot.read_text(encoding="utf-8"))["hooks"]["preToolUse"][0]
+            gate = self.our_hooks(self.settings_data(), "PreToolUse")
+            self.assertEqual(len(gate), 1)
+            return [gate[0]["command"], entry["bash"], entry["powershell"]]
+
+        for _ in range(2):
+            for command in commands():
+                self.assertIn("--root", command)
+                self.assertIn(f"'{work}'", command)
+            self.assertEqual(self.run_install("--update", vault=False), 0)  # remembered
+        self.assertEqual(self.run_install("--update", "--guard-root", "project", vault=False), 0)
+        for command in commands():
+            self.assertNotIn("--root", command)
+
+    def test_delete_gate_folder_cannot_be_home_or_missing(self):
+        for bad in (self.home, self.tmp, self.tmp / "nope"):
+            self.assertEqual(self.run_install("--guard", "--guard-root", str(bad)), 1)
+        self.assertEqual(self.settings_data(), SEED_SETTINGS)
+
     def test_delete_gate_needs_hooks(self):
         self.run_install("--guard", "--no-hooks")
         self.assertEqual(self.our_hooks(self.settings_data(), "PreToolUse"), [])

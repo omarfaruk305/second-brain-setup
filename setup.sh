@@ -123,6 +123,7 @@ if [ "$HOOKS" = "yes" ] && [ "$TOOLS" != "copilot" ]; then
 fi
 
 GUARD=no
+GUARD_ROOT=""
 if [ "$HOOKS" = "yes" ]; then
   echo
   echo "  [Delete gate]"
@@ -130,6 +131,12 @@ if [ "$HOOKS" = "yes" ]; then
   echo "  yes/no question. Costs zero AI tokens."
   ask_yes "Turn on the delete gate?" n
   GUARD=$REPLY_YES
+  if [ "$GUARD" = "yes" ]; then
+    echo "  Optional: ask only outside one folder, such as the one with all your projects."
+    echo "  Press Enter to keep the current setting (at first: the current project)."
+    echo "  Type 'project' to go back to the current project."
+    read -r -p "  Folder: " GUARD_ROOT
+  fi
 fi
 
 echo
@@ -146,12 +153,13 @@ echo "  Vault folder:       $VAULT"
 echo "  AI tool(s):         $TOOLS"
 echo "  Automatic upkeep:   $(onoff "$HOOKS")"
 echo "  Save reminder:      $(onoff "$NUDGE")"
-echo "  Delete gate:        $(onoff "$GUARD")"
+echo "  Delete gate:        $(onoff "$GUARD")${GUARD_ROOT:+ (folder: $GUARD_ROOT)}"
 echo "  Vault history:      $(onoff "$GIT")"
 
 ARGS=(install.py --yes --vault "$VAULT" --tools "$TOOLS"
       "$(flag hooks "$HOOKS")" "$(flag nudge "$NUDGE")" "$(flag guard "$GUARD")"
       "$(flag git "$GIT")")
+if [ -n "$GUARD_ROOT" ]; then ARGS+=(--guard-root "$GUARD_ROOT"); fi
 
 echo
 ask_yes "Show a preview of every change first? (nothing is changed)" y

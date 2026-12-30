@@ -67,6 +67,7 @@ install.py       installer / updater / uninstaller; setup.sh + setup.cmd are fri
 | Open items are plain `- [ ]` checkboxes anywhere in the vault, listed by `brain.py todo` | Zero tokens to collect, works with YouTube action points and project pages, readable in Obsidian | Avenox's separate task system (not ported); a `tasks.md` file (one more place to keep in sync) |
 | Video support is a memory (`brain-video`, Claude-only): three topic pages per project, no engine of its own | The user already has a Remotion engine; what gets lost between videos is taste and feedback. Topic pages reuse search, `## Pages` and the length warnings | Avenox's `video-motoru` as is (tied to HyperFrames, seven files in its own vault folder) |
 | The delete gate only asks for targets outside the current project. It follows `cd`, simple variables and links; what it cannot work out counts as outside | Asking for every delete interrupted normal work many times a day (user, 2026-12-27), and a question that always comes gets a blind yes | Asking for every delete; a list of allowed folders to maintain |
+| `--guard-root` lets the user replace the project with one wider folder (saved as `guard_root`, passed to the hook as `--root`) | Work that spans several projects still got too many questions (user, 2026-12-30). One folder is easy to understand and survives updates | Removing the gate; setting `CLAUDE_PROJECT_DIR` by hand in `settings.json`, which an update overwrites |
 | The delete gate answers `ask`, so the user decides in the tool's own prompt (Claude Code and Copilot); opt-in, `runtime/shell_guard.py` | Per the hooks docs, `ask` normally reaches the prompt in auto mode too. The user sees the real command. It fails open: a broken hook must not stop work. Copilot denies the call when a `preToolUse` hook errors, so its command always exits 0 | Avenox's `silme-kapisi` protocol (the AI must quote the user's sentence, the hook searches the transcript): about 1,300 lines, depends on the transcript format, and one quote can be reused |
 | Ideas for later are `Ideas for <topic>` concept notes with plain bullets | Found by the same search as how-tos, no new note type; checkboxes would flood `todo` | An `ideas/` folder or an `idea` note type |
 | `setup.sh` / `setup.cmd` wrap `install.py` | Beginner-friendly questions, one installer to maintain | Rewriting the installer in shell |
@@ -178,3 +179,7 @@ or simply: *"check for second-brain updates"*, which uses the installed `brain-u
 1. The delete gate asked too often in real use. It now asks only for deletes outside the current project (`project_root`, `Scope` in `shell_guard.py`).
 2. `brain-video` got a company level and a client level; the client wins.
 3. The full test suite passed on macOS. Copilot and `setup.cmd` are still untried.
+
+### 2026-12-30: choose the gate's folder (unreleased)
+1. Added `--guard-root <folder>` to the installer, for both tools, and a question in both setup scripts.
+2. The full test suite passed on macOS and the update was installed there. Copilot, `setup.cmd` and the new `setup.sh` question are still untried.

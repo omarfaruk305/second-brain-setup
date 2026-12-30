@@ -874,7 +874,7 @@ def cmd_hook(args) -> int:
         payload = _read_payload()
         if args.event == "guard":  # before resolve_vault: it must work without a vault
             import shell_guard
-            reason = shell_guard.check_payload(payload)
+            reason = shell_guard.check_payload(payload, args.root)
             if reason:
                 answer = {
                     "permissionDecision": "ask",
@@ -1261,6 +1261,8 @@ def main(argv: list[str] | None = None) -> int:
     h = sub.add_parser("hook", help="entry point for AI tool hooks (reads JSON on stdin)")
     h.add_argument("event", choices=["session-start", "after-write", "stop", "guard"])
     h.add_argument("--tool", default="", help="calling tool (informational)")
+    h.add_argument("--root", default=None,
+                   help="guard only: ask for deletes outside this folder instead of the project")
 
     aw = sub.add_parser("after-write", help="refresh index and log after writing notes")
     aw.add_argument("paths", nargs="+")
